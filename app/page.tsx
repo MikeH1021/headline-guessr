@@ -1,6 +1,6 @@
 import { currentSession } from '@/lib/session'
 import { listArchives, saveSession } from '@/lib/store'
-import { resultForDay, roundContext, todayPlay } from '@/lib/roundview'
+import { liveRound, resultForDay, roundContext, todayPlay } from '@/lib/roundview'
 import { shortRoundLabel } from '@/lib/time'
 import type { LastResult } from '@/lib/types'
 
@@ -21,9 +21,21 @@ function replayLabel(saved: LastResult | null, total: number) {
   return 'Play again'
 }
 
+function Letters({ word, from = 0 }: { word: string; from?: number }) {
+  return (
+    <>
+      {Array.from(word).map((letter, index) => (
+        <span key={index} className="fx-letter" style={{ animationDelay: `calc(var(--intro, 0s) + ${(from + index) * 45}ms)` }}>{letter}</span>
+      ))}
+    </>
+  )
+}
+
 export default async function HomePage() {
   const { id, data } = await currentSession()
-  const round = roundContext()
+  const live = liveRound()
+  const round = roundContext(live)
+  const sources = [...new Set((live?.cards || []).map((card) => card.source))]
   const todaySaved = resultForDay(data, round.roundDay)
   const before = todaySaved?.percentile
   const played = todayPlay(data)
@@ -39,18 +51,36 @@ export default async function HomePage() {
           <button type="button" className="quiet stats-open" aria-haspopup="dialog">Stats</button>
         </div>
       </header>
+      {sources.length > 0 && (
+        <div className="ticker" aria-label={`Today’s sources: ${sources.join(', ')}`}>
+          <span className="ticker-tag">Today’s desk</span>
+          <div className="ticker-window" aria-hidden="true">
+            <div className="ticker-track" style={{ animationDuration: `${Math.max(18, sources.length * 4)}s` }}>
+              {[0, 1].map((copy) => (
+                <span key={copy} className="ticker-run">
+                  {sources.map((source) => (
+                    <span key={source} className="ticker-item">{source}</span>
+                  ))}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       <main className="home-main" id="main">
         <div className="hero">
           {!played && round.cardCount > 0 && (
             <div className="mark-grid" aria-hidden="true">
               {Array.from({ length: round.cardCount }, (_, index) => (
-                <span key={index} style={{ animationDelay: `${index * 45}ms` }} />
+                <span key={index} style={{ animationDelay: `calc(var(--intro, 0s) + ${index * 45}ms)` }} />
               ))}
             </div>
           )}
           <div className="bug" aria-hidden="true"><span /><span /><span /><span /></div>
           <p className="kicker">{played ? 'Today' : 'A daily round'}</p>
-          <h1 className="logo">Headline<br /><em>Guessr</em></h1>
+          <h1 className="logo" aria-label="Headline Guessr">
+            <span aria-hidden="true"><Letters word="Headline" /><br /><em><Letters word="Guessr" from={8} /></em></span>
+          </h1>
           {played ? (
             <>
               <div className="share played-row" aria-hidden="true">

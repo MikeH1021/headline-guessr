@@ -2735,3 +2735,752 @@ html.js .finish-fallback { display: none; }
     .sheet { align-items: center; padding: 24px; }
     .sheet-card { border-radius: 18px; }
 }
+
+/* ==========================================================================
+   Effects layer. Drives the visuals from public/fx.js. Remove this block and
+   fx.js to return to the plain look; the game itself does not depend on it.
+   The reduced-motion rule above switches every animation here off.
+   ========================================================================== */
+
+@property --fx-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+/* Slow ambient backdrop behind every page. */
+body::after {
+    content: "";
+    position: fixed;
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(36% 30% at 18% 24%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%),
+        radial-gradient(34% 28% at 82% 72%, color-mix(in srgb, var(--yes) 13%, transparent), transparent 70%),
+        radial-gradient(28% 24% at 62% 14%, color-mix(in srgb, #f2b632 10%, transparent), transparent 70%);
+    animation: fx-drift 28s ease-in-out infinite alternate;
+    transition: opacity 0.6s ease;
+}
+
+body[data-heat="3"]::after,
+body[data-heat="4"]::after,
+body[data-heat="5"]::after {
+    background:
+        radial-gradient(40% 34% at 18% 80%, rgba(255, 90, 40, 0.2), transparent 70%),
+        radial-gradient(36% 30% at 82% 78%, rgba(255, 160, 40, 0.18), transparent 70%),
+        radial-gradient(30% 26% at 50% 10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+    animation-duration: 9s;
+}
+
+.fx-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+}
+
+/* Edge flash on a reveal. */
+.fx-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.fx-flash[data-kind="right"] { box-shadow: inset 0 0 130px 12px color-mix(in srgb, var(--yes) 50%, transparent); }
+.fx-flash[data-kind="fire"] { box-shadow: inset 0 0 150px 18px rgba(255, 110, 40, 0.5); }
+.fx-flash[data-kind="wrong"] { box-shadow: inset 0 0 130px 12px color-mix(in srgb, var(--no) 58%, transparent); }
+.fx-flash.is-on { animation: fx-flash 0.65s ease-out; }
+
+/* "+1" that floats off the chosen answer. */
+.fx-float {
+    position: fixed;
+    z-index: 7;
+    pointer-events: none;
+    font-family: var(--sans);
+    font-size: 1.7rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 0 18px currentColor;
+    animation: fx-float 1.05s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.fx-float.is-right { color: var(--good); }
+.fx-float.is-fire { color: #ff7a1f; font-size: 2rem; }
+.fx-float.is-wrong { color: var(--accent); font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.12em; }
+
+/* The live card: 3D tilt under the pointer, a glare that follows it. */
+html.js .card.is-active .story {
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+html.js .card.is-active .story.fx-tilting {
+    transition-duration: 0.08s;
+    background:
+        radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--ink) 6%, transparent), transparent 60%),
+        var(--paper-2);
+}
+
+/* A new card is dealt in from the deck, and its answers fan in after it. */
+html.js .card.is-active.fx-deal .story { animation: fx-deal 0.56s cubic-bezier(0.2, 0.9, 0.25, 1.12) both; }
+
+html.js .card.is-active.fx-deal:not(.is-revealed) .choice:not(.is-selected) {
+    animation: fx-choice-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.js .card.fx-deal .choice:nth-child(1) { animation-delay: 0.12s; }
+html.js .card.fx-deal .choice:nth-child(2) { animation-delay: 0.17s; }
+html.js .card.fx-deal .choice:nth-child(3) { animation-delay: 0.22s; }
+html.js .card.fx-deal .choice:nth-child(4) { animation-delay: 0.27s; }
+html.js .card.fx-deal .choice:nth-child(5) { animation-delay: 0.32s; }
+
+/* Picking an answer sends a ring out from it. */
+.choice { position: relative; }
+
+.choice.fx-picked::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: fx-ring 0.55s ease-out forwards;
+}
+
+/* A ready Lock in button catches the light. */
+.lock.is-ready::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.32) 50%, transparent 65%);
+    transform: translateX(-120%);
+    animation: fx-sheen 1.8s 0.2s ease-in-out infinite;
+}
+
+/* The verdict stamp, slammed over the card's masthead. */
+.fx-stamp {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 3;
+    padding: 0.28rem 0.75rem 0.22rem;
+    border: 3px solid currentColor;
+    border-radius: 9px;
+    background: var(--paper-2);
+    font-family: var(--sans);
+    font-size: 1.15rem;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: rotate(var(--tilt, -8deg));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16), inset 0 0 0 2px var(--paper-2), inset 0 0 0 3.5px currentColor;
+    animation: fx-slam 0.46s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.fx-stamp.is-right { color: var(--yes); }
+.fx-stamp.is-wrong { color: var(--accent); }
+
+/* Combo badge. */
+.fx-combo {
+    position: absolute;
+    right: 16px;
+    bottom: -15px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 0.22rem 0.7rem 0.24rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff5a2a, #f2b632);
+    color: #1c1915;
+    font-family: var(--sans);
+    font-weight: 900;
+    line-height: 1.1;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(255, 100, 40, 0.38);
+    animation: fx-combo 0.5s 0.12s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.fx-combo strong { font-size: 1.15rem; }
+.fx-combo span { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.fx-combo.is-blaze { animation: fx-combo 0.5s 0.12s cubic-bezier(0.2, 1.5, 0.4, 1) both, fx-blaze 0.9s 0.62s ease-in-out infinite alternate; }
+
+/* On a run of three or more, the live card burns at the edges. */
+body[data-heat="3"] .card.is-active .story::after,
+body[data-heat="4"] .card.is-active .story::after,
+body[data-heat="5"] .card.is-active .story::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: 18px;
+    padding: 3px;
+    pointer-events: none;
+    background: conic-gradient(from var(--fx-angle), #ff4d2e, #f2b632, #ff8a1f, #ffd36b, #ff4d2e);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    filter: drop-shadow(0 0 10px rgba(255, 110, 40, 0.55));
+    animation: fx-spin 2.2s linear infinite;
+}
+
+html.js .card.is-revealed .story.fx-nudge { animation: fx-nudge 0.42s ease; }
+html.js .card.is-revealed .story.fx-quake { animation: fx-quake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+/* Rank screen: light rays and a glowing score. */
+.fx-rays {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    z-index: 0;
+    width: 170vmax;
+    height: 170vmax;
+    pointer-events: none;
+    opacity: var(--glow, 0.5);
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 16%, transparent) 0deg 7deg, transparent 7deg 18deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0, transparent 42%);
+    mask-image: radial-gradient(circle, #000 0, transparent 42%);
+    transform: translate(-50%, -50%);
+    animation: fx-rays 40s linear infinite;
+}
+
+.stamp.fx-finale { overflow: hidden; }
+
+.stamp.fx-finale .stamp-score {
+    text-shadow: 0 0 calc(var(--glow, 0.5) * 34px) color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* overflow: clip keeps the rotating rays from widening the page on phones. */
+.score-block { position: relative; isolation: isolate; overflow: clip; }
+
+.fx-rays.is-soft {
+    top: 150px;
+    z-index: -1;
+    width: 760px;
+    height: 760px;
+    max-width: 100%;
+    opacity: 0.7;
+    -webkit-mask-image: radial-gradient(circle, #000 0, transparent 60%);
+    mask-image: radial-gradient(circle, #000 0, transparent 60%);
+}
+
+/* Home: breaking-news ticker of today's sources. */
+.ticker {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: -2px 0 6px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    animation: rise 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ticker-tag {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.ticker-tag::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: fx-live 1.4s ease-in-out infinite;
+}
+
+.ticker-window {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.ticker-track {
+    display: flex;
+    width: max-content;
+    animation: fx-ticker 30s linear infinite;
+}
+
+.ticker:hover .ticker-track { animation-play-state: paused; }
+
+.ticker-run { display: flex; }
+
+.ticker-item {
+    padding: 0 0.9rem;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ticker-item::after {
+    content: "•";
+    margin-left: 1.8rem;
+    color: var(--accent);
+}
+
+/* Home: the logo drops in one letter at a time and answers the pointer. */
+.logo .fx-letter {
+    display: inline-block;
+    animation: fx-letter 0.62s cubic-bezier(0.2, 1.35, 0.4, 1) backwards;
+    transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1), color 0.2s ease;
+}
+
+@media (hover: hover) {
+    .logo .fx-letter:hover { transform: translateY(-0.08em) rotate(-4deg); color: var(--accent); }
+    .logo em .fx-letter:hover { color: var(--ink); }
+    .steps li { transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }
+    .steps li:hover { transform: translateY(-4px); }
+}
+
+/* Home: the Play button breathes and catches the light. */
+.hero .play-btn {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    animation: fx-glow 2.6s ease-in-out infinite;
+}
+
+.hero .play-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.38) 50%, transparent 65%);
+    transform: translateX(-120%);
+    animation: fx-sheen 3.4s 0.8s ease-in-out infinite;
+}
+
+.mark-grid span {
+    animation: tile-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both, fx-wave 3.2s 1s ease-in-out infinite;
+}
+
+@keyframes fx-drift {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+    50% { transform: translate3d(4%, -3%, 0) rotate(6deg) scale(1.06); }
+    100% { transform: translate3d(-3%, 4%, 0) rotate(-5deg) scale(1.02); }
+}
+
+@keyframes fx-flash {
+    0% { opacity: 0; }
+    14% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes fx-float {
+    0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); }
+    18% { opacity: 1; transform: translate(-50%, -90%) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -280%) scale(1); }
+}
+
+@keyframes fx-deal {
+    from { opacity: 0; transform: perspective(1000px) translate3d(70px, 14px, 0) rotateY(-32deg) rotateZ(5deg) scale(0.92); }
+    to { opacity: 1; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+}
+
+@keyframes fx-choice-in {
+    from { opacity: 0; transform: translateX(26px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes fx-ring {
+    from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+    to { box-shadow: 0 0 0 16px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+@keyframes fx-sheen {
+    0% { transform: translateX(-120%); }
+    55%, 100% { transform: translateX(120%); }
+}
+
+@keyframes fx-slam {
+    0% { opacity: 0; transform: rotate(var(--tilt, -8deg)) scale(2.8); filter: blur(4px); }
+    55% { opacity: 1; transform: rotate(var(--tilt, -8deg)) scale(0.9); filter: blur(0); }
+    78% { transform: rotate(var(--tilt, -8deg)) scale(1.06); }
+    100% { opacity: 1; transform: rotate(var(--tilt, -8deg)) scale(1); }
+}
+
+@keyframes fx-combo {
+    from { opacity: 0; transform: translateY(10px) scale(0.4) rotate(-12deg); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes fx-blaze {
+    from { box-shadow: 0 6px 18px rgba(255, 100, 40, 0.38); filter: saturate(1); }
+    to { box-shadow: 0 6px 30px rgba(255, 140, 40, 0.75); filter: saturate(1.3); }
+}
+
+@keyframes fx-spin {
+    to { --fx-angle: 360deg; }
+}
+
+@keyframes fx-nudge {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-0.4deg); }
+    50% { transform: translateX(5px) rotate(0.3deg); }
+    75% { transform: translateX(-3px); }
+}
+
+@keyframes fx-quake {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    15% { transform: translate(-10px, 2px) rotate(-1.2deg); }
+    30% { transform: translate(9px, -2px) rotate(1deg); }
+    45% { transform: translate(-7px, 1px) rotate(-0.7deg); }
+    60% { transform: translate(5px, 0) rotate(0.4deg); }
+    80% { transform: translate(-2px, 0); }
+}
+
+@keyframes fx-rays {
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes fx-live {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.7); }
+}
+
+@keyframes fx-ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+@keyframes fx-letter {
+    0% { opacity: 0; transform: translateY(-0.5em) rotate(-8deg) scale(1.3); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes fx-glow {
+    0%, 100% { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 58%, black), 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+    50% { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 58%, black), 0 0 34px 4px color-mix(in srgb, var(--accent) 42%, transparent); }
+}
+
+@keyframes fx-wave {
+    0%, 80%, 100% { transform: none; }
+    88% { transform: translateY(-5px) rotate(-6deg); }
+}
+
+/* --------------------------------------------------------------------------
+   Opening curtain and page transitions.
+   --intro is when the curtain opens. Page entrances wait for it.
+   -------------------------------------------------------------------------- */
+
+:root { --intro: 0.9s; }
+html.hg-quick { --intro: 0.14s; }
+body.page-admin { --intro: 0s; }
+
+.curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    animation: curtain-gone 0s 1.6s forwards;
+}
+
+html.hg-quick .curtain { animation-delay: 0.62s; }
+body.page-admin .curtain { display: none; }
+
+.curtain-half {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50.5%;
+    background:
+        radial-gradient(700px 300px at 50% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+        var(--paper);
+}
+
+.curtain-half.is-top { top: 0; animation: curtain-up 0.62s cubic-bezier(0.75, 0, 0.2, 1) 0.9s forwards; }
+.curtain-half.is-bottom { bottom: 0; transform-origin: bottom; animation: curtain-down 0.62s cubic-bezier(0.75, 0, 0.2, 1) 0.9s forwards; }
+.curtain-half.is-bottom { background: radial-gradient(700px 300px at 50% 0, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), var(--paper); }
+
+/* The seam: a red press rule that splits as the edition opens. */
+.curtain-half.is-top::after,
+.curtain-half.is-bottom::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent);
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.curtain-half.is-top::after { bottom: 0; }
+.curtain-half.is-bottom::after { top: 0; }
+
+html.hg-quick .curtain-half.is-top,
+html.hg-quick .curtain-half.is-bottom {
+    animation-duration: 0.46s;
+    animation-delay: 0.04s;
+}
+
+.curtain-core {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    animation: curtain-core-out 0.26s 0.74s ease-in forwards;
+}
+
+html.hg-quick .curtain-core { display: none; }
+
+.curtain-bug {
+    display: grid;
+    grid-template-columns: repeat(2, 26px);
+    gap: 6px;
+    perspective: 300px;
+}
+
+.curtain-bug span {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--paper-2);
+    box-shadow: inset 0 0 0 2px var(--line);
+    animation: curtain-tile 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.curtain-bug span:nth-child(1) { background: var(--bug-red); box-shadow: none; animation-delay: 0.02s; }
+.curtain-bug span:nth-child(2) { animation-delay: 0.1s; }
+.curtain-bug span:nth-child(3) { animation-delay: 0.18s; }
+.curtain-bug span:nth-child(4) { background: var(--bug-green); box-shadow: none; animation-delay: 0.26s; }
+
+.curtain-word {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(1.9rem, 7vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    animation: curtain-rise 0.42s 0.16s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.curtain-word em { color: var(--accent); font-style: italic; }
+
+.curtain-ink {
+    width: 180px;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--line);
+}
+
+.curtain-ink span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #f2b632);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: curtain-ink 0.5s 0.24s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+
+.curtain-line {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    animation: curtain-rise 0.4s 0.3s both;
+}
+
+/* Leaving: the halves close over the page before the next one loads. */
+html.hg-leaving .curtain { visibility: visible; animation: none; pointer-events: auto; }
+html.hg-leaving .curtain-core { display: none; }
+html.hg-leaving .curtain-half.is-top { animation: curtain-top-close 0.3s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+html.hg-leaving .curtain-half.is-bottom { animation: curtain-bottom-close 0.3s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+    :root, html.hg-quick { --intro: 0s; }
+    .curtain { display: none; }
+}
+
+/* Entrances that wait for the curtain. */
+.hero { animation-delay: var(--intro); }
+.ticker { animation-delay: calc(var(--intro) + 0.1s); }
+.score-block { animation-delay: var(--intro); }
+.score-num { animation-delay: calc(var(--intro) + 0.05s); }
+.rank-title { animation-delay: calc(var(--intro) + 0.12s); }
+html.js .card:first-child.is-active { animation-delay: var(--intro); }
+
+.play .dateline,
+.play .instructions,
+.play .progress,
+.play .chase {
+    animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.play .dateline { animation-delay: calc(var(--intro) + 0.02s); }
+.play .instructions { animation-delay: calc(var(--intro) + 0.06s); }
+.play .progress { animation-delay: calc(var(--intro) + 0.1s); }
+.play .chase { animation-delay: calc(var(--intro) + 0.14s); }
+
+/* First card of the round: dealt in once the curtain opens. */
+html.js .card:first-child.is-active:not(.is-revealed) .story {
+    animation: fx-deal 0.6s calc(var(--intro) + 0.05s) cubic-bezier(0.2, 0.9, 0.25, 1.12) both;
+}
+
+html.js .card.is-active.fx-deal-first:not(.is-revealed) .choice:not(.is-selected) {
+    animation: fx-choice-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--intro) + 0.2s + var(--ci, 0) * 55ms);
+}
+
+.choice:nth-child(2) { --ci: 1; }
+.choice:nth-child(3) { --ci: 2; }
+.choice:nth-child(4) { --ci: 3; }
+.choice:nth-child(5) { --ci: 4; }
+
+/* Headlines set word by word, like type hitting the page. */
+.fx-word { display: inline-block; }
+
+html.js .card.is-active .fx-word {
+    animation: fx-word 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--wd, 0.1s) + var(--w, 0) * 32ms);
+}
+
+html.js .card:first-child.is-active .headline { --wd: calc(var(--intro) + 0.18s); }
+
+/* Spotlight that follows the pointer across the answers. */
+@media (hover: hover) and (pointer: fine) {
+    .card.is-active:not(.is-revealed) .choice:not(.is-selected):hover {
+        background:
+            radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+            var(--paper-2);
+        border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    }
+}
+
+/* Waiting on the score: the button turns into a moving press. */
+.lock.is-scoring {
+    background: repeating-linear-gradient(-45deg, var(--ink) 0 12px, color-mix(in srgb, var(--ink) 82%, var(--accent)) 12px 24px);
+    background-size: 34px 34px;
+    color: var(--paper);
+    animation: fx-press 0.6s linear infinite;
+}
+
+/* Achievement toasts. */
+.fx-toasts {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    left: 50%;
+    z-index: 9;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.fx-toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px 10px 12px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32), 0 0 0 1px color-mix(in srgb, var(--paper) 12%, transparent);
+    white-space: nowrap;
+    animation: fx-toast 2.3s cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+}
+
+.fx-toast-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff5a2a, #f2b632);
+    font-size: 1.1rem;
+}
+
+.fx-toast.is-good .fx-toast-icon { background: linear-gradient(135deg, var(--yes), #3fbf6f); }
+.fx-toast strong { display: block; font-size: 0.98rem; letter-spacing: 0.01em; }
+.fx-toast small { display: block; opacity: 0.7; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* Results: the rank you landed on keeps catching the light. */
+.ladder li.is-you {
+    background-image: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%);
+    background-size: 260% 100%;
+    background-repeat: no-repeat;
+    animation: rise 0.4s calc(var(--intro) + 0.22s) both, fx-rung 3s calc(var(--intro) + 1.2s) ease-in-out infinite;
+}
+
+@keyframes curtain-gone { to { visibility: hidden; } }
+@keyframes curtain-up { to { transform: translateY(-102%); } }
+@keyframes curtain-down { to { transform: translateY(102%); } }
+@keyframes curtain-top-close { from { transform: translateY(-102%); } to { transform: none; } }
+@keyframes curtain-bottom-close { from { transform: translateY(102%); } to { transform: none; } }
+
+@keyframes curtain-core-out {
+    to { opacity: 0; transform: scale(1.08); filter: blur(3px); }
+}
+
+@keyframes curtain-tile {
+    from { opacity: 0; transform: rotateY(-100deg) scale(0.6); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes curtain-rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes curtain-ink { to { transform: scaleX(1); } }
+
+@keyframes fx-word {
+    from { opacity: 0; transform: translateY(0.35em); filter: blur(5px); }
+    to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes fx-press { to { background-position: 34px 0; } }
+
+@keyframes fx-toast {
+    0% { opacity: 0; transform: translateY(-140%) scale(0.85); }
+    12% { opacity: 1; transform: none; }
+    84% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-60%) scale(0.95); }
+}
+
+@keyframes fx-rung {
+    0%, 55% { background-position: 130% 0; }
+    100% { background-position: -130% 0; }
+}
+
+/* Ten share tiles fit a phone: they shrink together and stay square. */
+.share { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+
+.share-tile {
+    flex: 0 1 clamp(22px, 7.2vw, 44px);
+    width: auto;
+    height: auto;
+    min-width: 16px;
+    aspect-ratio: 1;
+}
+
+/* The verdict stamp sits where the card number was. */
+.story:has(.fx-stamp) .folio { opacity: 0; transition: opacity 0.15s ease; }

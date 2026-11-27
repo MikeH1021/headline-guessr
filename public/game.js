@@ -436,6 +436,7 @@
         if (value) {
             startClock();
             if (window.HGSound) HGSound.tick();
+            if (window.HGFX) HGFX.pick(card.querySelector('.choice.is-selected'));
         }
     }
 
@@ -528,6 +529,9 @@
             window.setTimeout(function () { wrap.classList.remove('is-flipping'); }, reduce ? 40 : 720);
         }
         paintChase();
+        if (window.HGFX) {
+            HGFX.reveal({ card: card, correct: correct, run: run, broke: broke, sweeping: sweeping, oneShort: oneShort, count: correctCount, back: correct && restarting });
+        }
         if (window.HGSound) {
             if (correct) {
                 if (restarting && HGSound.back) HGSound.back();
@@ -579,6 +583,7 @@
         current.classList.add('is-leaving');
         index += 1;
         upcoming.classList.add('is-active');
+        if (window.HGFX) HGFX.deal(upcoming);
         updateProgress();
         heatCard();
         var wrap = document.querySelector('.stage-wrap');
@@ -767,6 +772,7 @@
         var lock = cards[index].querySelector('.lock');
         cards[index].classList.add('is-locked');
         lock.textContent = 'Scoring';
+        lock.classList.add('is-scoring');
         storePace();
         storeRun();
         storeChase();
@@ -810,6 +816,7 @@
                 }
                 stamp.insertBefore(scraps, stamp.firstChild);
             }
+            if (window.HGFX && stamp) HGFX.finale({ stamp: stamp, score: correctCount, total: total, tier: tier });
             try { sessionStorage.setItem('hg-stung', '1'); } catch (err) {}
             window.setTimeout(function () {
                 window.location.href = '/results';

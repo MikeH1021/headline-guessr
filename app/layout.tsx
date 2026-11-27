@@ -66,6 +66,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`js ${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <body className={bodyClass(path)} data-round-day={roundDay} suppressHydrationWarning>
+        {/* First page of a visit plays the full intro; later pages get a quick wipe. CSS hides the curtain on its own. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{var d=document.documentElement;if(sessionStorage.getItem('hg-intro'))d.classList.add('hg-quick');sessionStorage.setItem('hg-intro','1')}catch(e){}",
+          }}
+        />
+        <div className="curtain" aria-hidden="true">
+          <div className="curtain-half is-top" />
+          <div className="curtain-half is-bottom" />
+          <div className="curtain-core">
+            <div className="curtain-bug"><span /><span /><span /><span /></div>
+            <p className="curtain-word">Headline <em>Guessr</em></p>
+            <div className="curtain-ink"><span /></div>
+            <p className="curtain-line">Setting today’s edition</p>
+          </div>
+        </div>
         <a className="skip" href="#main">Skip to content</a>
         {children}
         <div className="sheet" id="stats-sheet" hidden>
@@ -89,7 +105,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </div>
         </div>
-        <BootScripts src="/rum.js,/desk.js?v=4" />
+        <BootScripts src="/rum.js,/desk.js?v=4,/fx.js?v=2" />
       </body>
     </html>
   )

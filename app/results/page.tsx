@@ -88,7 +88,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
                   <span
                     key={index}
                     className={`share-tile ${right ? 'is-right' : 'is-wrong'}${perfect && total > 1 && right ? ' is-sweep' : ''}${oneShort && !right ? ' is-cost' : ''}`}
-                    style={{ animationDelay: `${index * 70}ms` }}
+                    style={{ animationDelay: `calc(var(--intro, 0s) + ${index * 70}ms)` }}
                   />
                 )
               })}
@@ -130,7 +130,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
                 <li key={index} className={index === result.score ? 'is-you' : undefined}>
                   <span className="dist-count">{count || ''}</span>
                   <span className="dist-track">
-                    <span className="dist-bar" style={{ height: `${bar}%`, animationDelay: `${index * 45}ms` }} />
+                    <span className="dist-bar" style={{ height: `${bar}%`, animationDelay: `calc(var(--intro, 0s) + ${index * 45}ms)` }} />
                   </span>
                   <span className="dist-label">{index}</span>
                 </li>
@@ -147,7 +147,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
             const href = story ? hrefFor(story) : ''
             const host = href ? articleHost(href) : ''
             return (
-              <li key={index} className={`review ${right ? 'is-right' : 'is-wrong'}${cost ? ' is-cost' : ''}`} style={{ animationDelay: `${index * 50}ms` }}>
+              <li key={index} className={`review ${right ? 'is-right' : 'is-wrong'}${cost ? ' is-cost' : ''}`} style={{ animationDelay: `calc(var(--intro, 0s) + ${index * 50}ms)` }}>
                 {story && (
                   <>
                     <p className="source">
