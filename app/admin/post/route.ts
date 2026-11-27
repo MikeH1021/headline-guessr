@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     message = await disconnectGrok()
   } else if (action === 'refresh') {
     if (form.get('debug_refresh') !== '1') message = 'Check Debug refresh, then run it.'
-    else if (!startRefresh('deal')) message = 'A refresh is already running.'
+    else if (!startRefresh('debug')) message = 'A refresh is already running.'
     else message = 'Debug refresh started.'
   } else if (action === 'queue_more') {
     if (!startRefresh('queue')) message = 'A refresh is already running.'

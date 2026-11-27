@@ -61,6 +61,78 @@ export const DEFAULT_FEEDS: ReadonlyArray<readonly [string, string]> = [
   ['Kidnapping', 'https://news.google.com/rss/search?q=%22charged+with+kidnapping%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
 ]
 
+// Feeds added after the first release. A saved feed list (one the admin has edited) gets these
+// appended once, so servers that already customised their list still pick them up.
+// The "Described" searches look for police suspect descriptions, which is where reports most often
+// state ethnicity. There is one search per answer so no single label is singled out.
+export const ADDED_FEEDS: ReadonlyArray<readonly [string, string]> = [
+  ['KGW Portland', 'https://www.kgw.com/feeds/syndication/rss/news/crime'],
+  ['KING 5 Seattle', 'https://www.king5.com/feeds/syndication/rss/news/crime'],
+  ['9News Denver', 'https://www.9news.com/feeds/syndication/rss/news/crime'],
+  ['First Coast News', 'https://www.firstcoastnews.com/feeds/syndication/rss/news/crime'],
+  ['WTOL Toledo', 'https://www.wtol.com/feeds/syndication/rss/news/crime'],
+  ['WCNC Charlotte', 'https://www.wcnc.com/feeds/syndication/rss/news/crime'],
+  ['11Alive Atlanta', 'https://www.11alive.com/feeds/syndication/rss/news/crime'],
+  ['KVUE Austin', 'https://www.kvue.com/feeds/syndication/rss/news/crime'],
+  ['WBIR Knoxville', 'https://www.wbir.com/feeds/syndication/rss/news/crime'],
+  ['WZZM Grand Rapids', 'https://www.wzzm13.com/feeds/syndication/rss/news/crime'],
+  ['News Center Maine', 'https://www.newscentermaine.com/feeds/syndication/rss/news/crime'],
+  ['KIII Corpus Christi', 'https://www.kiiitv.com/feeds/syndication/rss/news/crime'],
+  ['KREM Spokane', 'https://www.krem.com/feeds/syndication/rss/news/crime'],
+  ['KTVB Boise', 'https://www.ktvb.com/feeds/syndication/rss/news/crime'],
+  ['WWL New Orleans', 'https://www.wwltv.com/feeds/syndication/rss/news/crime'],
+  ['FOX43 Harrisburg', 'https://www.fox43.com/feeds/syndication/rss/news/crime'],
+  ['WNEP Scranton', 'https://www.wnep.com/feeds/syndication/rss/news/crime'],
+  ['WHAS Louisville', 'https://www.whas11.com/feeds/syndication/rss/news/crime'],
+  ['WGRZ Buffalo', 'https://www.wgrz.com/feeds/syndication/rss/news/crime'],
+  ['WQAD Quad Cities', 'https://www.wqad.com/feeds/syndication/rss/news/crime'],
+  ['Local Memphis', 'https://www.localmemphis.com/feeds/syndication/rss/news/crime'],
+  ['WLTX Columbia', 'https://www.wltx.com/feeds/syndication/rss/news/crime'],
+  ['13WMAZ Macon', 'https://www.13wmaz.com/feeds/syndication/rss/news/crime'],
+  ['10TV Columbus', 'https://www.10tv.com/feeds/syndication/rss/news/crime'],
+  ['CBS 8 San Diego', 'https://www.cbs8.com/feeds/syndication/rss/news/crime'],
+  ['KTHV Little Rock', 'https://www.kthv.com/feeds/syndication/rss/news/crime'],
+  ['KCEN Waco', 'https://www.kcentv.com/feeds/syndication/rss/news/crime'],
+  ['CBS19 Tyler', 'https://www.cbs19.tv/feeds/syndication/rss/news/crime'],
+  ['WCSH Portland ME', 'https://www.wcsh6.com/feeds/syndication/rss/news/crime'],
+  ['We Are Iowa', 'https://www.weareiowa.com/feeds/syndication/rss/news/crime'],
+  ['KAGS Bryan', 'https://www.kagstv.com/feeds/syndication/rss/news/crime'],
+  ['Daily Breeze', 'https://www.dailybreeze.com/tag/crime/feed/'],
+  ['Press-Telegram', 'https://www.presstelegram.com/tag/crime/feed/'],
+  ['San Bernardino Sun', 'https://www.sbsun.com/tag/crime/feed/'],
+  ['SGV Tribune', 'https://www.sgvtribune.com/tag/crime/feed/'],
+  ['East Bay Times', 'https://www.eastbaytimes.com/tag/crime/feed/'],
+  ['Pasadena Star-News', 'https://www.pasadenastarnews.com/tag/crime/feed/'],
+  ['Redlands Daily Facts', 'https://www.redlandsdailyfacts.com/tag/crime/feed/'],
+  ['Whittier Daily News', 'https://www.whittierdailynews.com/tag/crime/feed/'],
+  ['Marin IJ', 'https://www.marinij.com/tag/crime/feed/'],
+  ['Times-Herald Vallejo', 'https://www.timesheraldonline.com/tag/crime/feed/'],
+  ['Santa Cruz Sentinel', 'https://www.santacruzsentinel.com/tag/crime/feed/'],
+  ['Monterey Herald', 'https://www.montereyherald.com/tag/crime/feed/'],
+  ['Court TV', 'https://www.courttv.com/feed/'],
+  ['Fox News US', 'https://moxie.foxnews.com/google-publisher/us.xml'],
+  ['Charged in connection', 'https://news.google.com/rss/search?q=%22charged+in+connection+with%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Arrested in connection', 'https://news.google.com/rss/search?q=%22arrested+in+connection+with%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Suspect arrested', 'https://news.google.com/rss/search?q=%22suspect+arrested%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Armed robbery arrests', 'https://news.google.com/rss/search?q=%22armed+robbery%22+arrested+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Carjacking arrests', 'https://news.google.com/rss/search?q=carjacking+arrested+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Assault charges', 'https://news.google.com/rss/search?q=%22charged+with+assault%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Robbery charges', 'https://news.google.com/rss/search?q=%22charged+with+robbery%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Charged in a death', 'https://news.google.com/rss/search?q=%22charged+in+the+death%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Charged in shooting', 'https://news.google.com/rss/search?q=%22charged+in+shooting%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Charged in stabbing', 'https://news.google.com/rss/search?q=%22charged+in+stabbing%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Suspect identified', 'https://news.google.com/rss/search?q=%22police+identified+the+suspect%22+when:3d&hl=en-US&gl=US&ceid=US:en'],
+  ['Described: White', 'https://news.google.com/rss/search?q=%22described+as+a+white+male%22+OR+%22described+as+a+white+man%22+when:7d&hl=en-US&gl=US&ceid=US:en'],
+  ['Described: Black', 'https://news.google.com/rss/search?q=%22described+as+a+black+male%22+OR+%22described+as+a+black+man%22+when:7d&hl=en-US&gl=US&ceid=US:en'],
+  ['Described: Hispanic', 'https://news.google.com/rss/search?q=%22described+as+a+Hispanic+male%22+OR+%22described+as+a+Hispanic+man%22+when:7d&hl=en-US&gl=US&ceid=US:en'],
+  ['Described: Asian', 'https://news.google.com/rss/search?q=%22described+as+an+Asian+male%22+OR+%22described+as+an+Asian+man%22+when:7d&hl=en-US&gl=US&ceid=US:en'],
+  ['Described: Middle Eastern', 'https://news.google.com/rss/search?q=%22Middle+Eastern%22+suspect+arrested+when:7d&hl=en-US&gl=US&ceid=US:en'],
+]
+
+export const ADDED_FEEDS_VERSION = '2026-11-27'
+
+export const ALL_DEFAULT_FEEDS: ReadonlyArray<readonly [string, string]> = [...DEFAULT_FEEDS, ...ADDED_FEEDS]
+
 export const GROK_MODELS = [
   { id: 'grok-4.7', note: 'Most capable model on the models page.' },
   { id: 'grok-4.6', note: 'Earlier Grok 4 text model.' },
@@ -73,16 +145,20 @@ export const GROK_MODELS = [
 export const MODEL_IDS = new Set<string>(GROK_MODELS.map((model) => model.id))
 
 export const ROUND_SIZE = 10
-export const QUEUE_TARGET = 20
-export const CANDIDATE_SIZE = 16
+// A round deals up to ROUND_SIZE cards. It goes live with as few as MIN_ROUND_SIZE.
+export const MIN_ROUND_SIZE = 1
+export const QUEUE_TARGET = 30
+// Feeds only hold their latest stories, so the queue is topped up through the day, not just once.
+export const SWEEP_EVERY_HOURS = 3
+export const CANDIDATE_SIZE = 24
 export const PER_FEED = 16
 export const QUEUE_TAKE = 40
 export const CHARGE_REOPEN = 16
 export const SHORT_REOPEN = 40
 export const FEED_SCAN = 80
-export const SCREEN_BATCH = 16
+export const SCREEN_BATCH = 24
 export const ETHNICITY_CONCURRENCY = 4
-export const MAX_FEEDS = 48
+export const MAX_FEEDS = 150
 export const QUEUE_CAP = 200
 export const SCORE_CAP = 250_000
 export const RUM_CAP = 50_000

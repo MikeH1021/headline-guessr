@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { DEFAULT_ETHNICITY_PROMPT, DEFAULT_REFRESH_TIME, MAX_FEEDS, MODEL_IDS, QUEUE_CAP, ROUND_SIZE, SCORE_CAP } from './constants'
+import { ADDED_FEEDS, ADDED_FEEDS_VERSION, DEFAULT_ETHNICITY_PROMPT, DEFAULT_REFRESH_TIME, MAX_FEEDS, MODEL_IDS, QUEUE_CAP, ROUND_SIZE, SCORE_CAP } from './constants'
 import { db } from './db'
 import { dealQueue, sameEvent } from './deal'
 import { canonicalEthnicity } from './ethnicity'
@@ -42,10 +42,26 @@ export function currentFeeds(): Feed[] {
   if (!saved) return defaultFeeds()
   try {
     const parsed = parseFeeds(JSON.parse(saved))
-    return parsed.length ? parsed : defaultFeeds()
+    return parsed.length ? seedAddedFeeds(parsed) : defaultFeeds()
   } catch {
     return defaultFeeds()
   }
+}
+
+// A saved list predates ADDED_FEEDS. Append them once per version, so a feed the admin
+// removes afterwards stays removed.
+function seedAddedFeeds(feeds: Feed[]) {
+  if (metaValue('feeds_seeded') === ADDED_FEEDS_VERSION) return feeds
+  const have = new Set(feeds.map((feed) => feed.url))
+  const next = [...feeds]
+  for (const [name, url] of ADDED_FEEDS) {
+    if (next.length >= MAX_FEEDS) break
+    if (!have.has(url)) next.push({ name, url, kind: 'rss' })
+  }
+  const row = settingsRow()
+  writeSettings(row.model, row.prompt, row.refresh_time, next)
+  setMeta('feeds_seeded', ADDED_FEEDS_VERSION)
+  return next
 }
 
 function writeSettings(model: string, prompt: string, refreshTime: string, feeds: Feed[] | null) {
@@ -320,17 +336,20 @@ export function dealQueued(running: boolean) {
   })()
 }
 
-export function publishQueuedRound(now = new Date()) {
+// Page views call this with the default minimum, so a full queue goes live at refresh time
+// without waiting on Grok. The scheduler passes MIN_ROUND_SIZE once the morning search is done.
+export function publishQueuedRound(now = new Date(), min = ROUND_SIZE) {
   if (jobSnapshot().running) return false
   const refreshTime = currentRefreshTime()
+  const need = Math.max(1, Math.min(min, ROUND_SIZE))
   return db().transaction(() => {
     const current = readRound()
     if (current?.cards.length && roundIsCurrent(current.refreshedOn, now, refreshTime)) return false
     collapseQueue()
     const queue = readQueue()
-    if (queue.length < ROUND_SIZE) return false
+    if (queue.length < need) return false
     const { dealt, rest } = dealQueue(queue, ROUND_SIZE)
-    if (dealt.length < ROUND_SIZE) {
+    if (dealt.length < need) {
       replaceQueue(queue)
       return false
     }

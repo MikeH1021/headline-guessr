@@ -5,12 +5,14 @@ import {
   ETHNICITY_CONCURRENCY,
   ETHNICITY_SCHEMA,
   FEED_SCAN,
+  MIN_ROUND_SIZE,
   PICK_SCHEMA,
   QUEUE_TAKE,
   QUEUE_TARGET,
   ROUND_SIZE,
   SCREEN_BATCH,
   SHORT_REOPEN,
+  SWEEP_EVERY_HOURS,
 } from './constants'
 import { interleave, sameEvent } from './deal'
 import { HeadlineError } from './errors'
@@ -18,7 +20,7 @@ import { canonicalEthnicity } from './ethnicity'
 import { publisherUrl } from './google-news'
 import { grok } from './grok'
 import { jobLog, jobSet, jobSnapshot, markRefreshFinished, markRefreshStarted } from './job'
-import { storiesFrom, storyCopy, takeUnseen, type GatheredStory } from './rss'
+import { articleCopy, storiesFrom, storyCopy, takeUnseen, type GatheredStory } from './rss'
 import { markSeen, seenStatuses } from './seen'
 import { articleHost, chargeFirst, chargeHeadline, chargedStory, headlineKey } from './text'
 import { appendQueue, currentFeeds, currentPrompt, currentRefreshTime, metaValue, publishQueuedRound, readQueue, readRound, saveRound, setMeta, takeRound } from './store'
@@ -125,7 +127,11 @@ async function assignEthnicities(stories: { source: string; headline: string; co
 
 async function classifyOne(story: GatheredStory) {
   jobLog(`Article: ${story.source} — ${story.headline}`)
-  const page = await storyCopy(story)
+  // A Google News link opens Google's redirect page, not the story, so reading it gave Grok
+  // little more than the headline. Resolve the publisher first and read the real article.
+  const opened = await publisherUrl(story.url)
+  const fromPublisher = opened ? await articleCopy(opened).catch(() => '') : ''
+  const page = fromPublisher.length >= 200 ? fromPublisher : await storyCopy(story)
   const copy = page.length >= 200 ? page : `${story.headline}\n\n${story.rssCopy || page}`.trim()
   if (copy.length < 40) {
     markSeen(story.headline, story.url, 'short')
@@ -138,7 +144,6 @@ async function classifyOne(story: GatheredStory) {
     jobLog('Not stated. Skipped.')
     return 'done'
   }
-  const opened = await publisherUrl(story.url)
   const url = opened || story.url || ''
   const card = { ...answered[0], url }
   const { length, added, duplicate } = appendQueue(card)
@@ -285,22 +290,36 @@ async function searchHeadlines(stopAt: number) {
   }
 }
 
-async function classifyDaily(deal: boolean) {
+async function classifyDaily(deal: boolean, replace: boolean) {
   if (!(process.env.XAI_API_KEY || '').trim()) {
     throw new HeadlineError('Add your xAI API key as XAI_API_KEY in a .env file in this folder, then restart the app.')
   }
   const stopAt = QUEUE_TARGET
+  let searchError: unknown = null
   if (readQueue().length >= stopAt) {
     jobLog(`The queue already has ${readQueue().length}, enough for more than one round.`)
   } else {
-    await searchHeadlines(stopAt)
+    try {
+      await searchHeadlines(stopAt)
+    } catch (err) {
+      // Still deal what is already confirmed. A failed search should not cost the day its round.
+      if (!deal) throw err
+      searchError = err
+    }
   }
   if (!deal) {
     jobLog(`Queue has ${readQueue().length}. Today’s round was left as it is.`)
     return
   }
-  if (readQueue().length < ROUND_SIZE) {
-    jobLog(`Queue has ${readQueue().length}. A round needs ${ROUND_SIZE} confirmed headlines, so today’s round was left as it is.`)
+  if (readQueue().length < MIN_ROUND_SIZE) {
+    jobLog(`Queue has ${readQueue().length}. There are no confirmed headlines to deal yet, so today’s round was left as it is. The next sweep keeps looking.`)
+    if (searchError) throw searchError
+    return
+  }
+  const existing = readRound()
+  if (!replace && existing?.refreshedOn === localISO() && existing.cards.length) {
+    jobLog(`Today’s round already has ${existing.cards.length}. It was left as it is. Queue has ${readQueue().length}.`)
+    if (searchError) throw searchError
     return
   }
   const { dealt, rest } = takeRound()
@@ -309,12 +328,13 @@ async function classifyDaily(deal: boolean) {
   jobSet({ kept: dealt.length })
   if (dealt.length) jobLog(`Round: ${dealt.map((card) => card.source).join(', ')}.`)
   jobLog(`Done. ${dealt.length} in the round. ${rest.length} left in the queue.`)
+  if (searchError) throw searchError
 }
 
-async function refreshWorker(deal: boolean) {
+async function refreshWorker(deal: boolean, replace: boolean) {
   let error = ''
   try {
-    await classifyDaily(deal)
+    await classifyDaily(deal, replace)
   } catch (err) {
     error = err instanceof HeadlineError ? err.message : 'The refresh failed.'
     if (error.includes('xai-')) error = 'The refresh failed.'
@@ -323,9 +343,10 @@ async function refreshWorker(deal: boolean) {
   markRefreshFinished(error)
 }
 
-export function startRefresh(mode: 'deal' | 'queue' = 'deal') {
+// 'debug' is the admin's Debug refresh: it deals over today's round even if one has started.
+export function startRefresh(mode: 'deal' | 'queue' | 'debug' = 'deal') {
   if (!markRefreshStarted()) return false
-  void refreshWorker(mode === 'deal')
+  void refreshWorker(mode !== 'queue', mode === 'debug')
   return true
 }
 
@@ -334,16 +355,39 @@ export async function maybeDaily() {
   const [hour, minute] = currentRefreshTime().split(':').map((part) => Number(part))
   const scheduled = new Date(now)
   scheduled.setHours(hour, minute, 0, 0)
-  if (now < scheduled) return
+  if (now < scheduled) {
+    // Overnight sweeps build the queue the morning deal draws from.
+    maybeSweep(now)
+    return
+  }
   const today = localISO(now)
   if (publishQueuedRound(now)) {
     setMeta('deal_on', today)
     return
   }
-  if (metaValue('deal_on') === today) return
+  if (metaValue('deal_on') === today) {
+    // The morning refresh already ran. If it ended with nothing to deal (an empty queue, an
+    // error, a restart), deal as soon as a sweep confirms anything, then keep the queue filling.
+    if (!jobSnapshot().running && publishQueuedRound(now, MIN_ROUND_SIZE)) return
+    maybeSweep(now)
+    return
+  }
   const round = readRound()
   if (round?.refreshedOn === today && round.cards.length >= ROUND_SIZE) return
   if (jobSnapshot().running) return
   setMeta('deal_on', today)
   if (!startRefresh()) setMeta('deal_on', '')
+}
+
+// News feeds only list their latest stories, so a single morning read misses most of a day.
+// Queue new headlines every few hours. Headlines already checked are skipped, so a sweep only
+// pays for what is new since the last one.
+function maybeSweep(now: Date) {
+  if (jobSnapshot().running) return
+  if (!(process.env.XAI_API_KEY || '').trim()) return
+  if (readQueue().length >= QUEUE_TARGET) return
+  const last = Number(metaValue('sweep_at')) || 0
+  if (now.getTime() - last < SWEEP_EVERY_HOURS * 60 * 60 * 1000) return
+  setMeta('sweep_at', String(now.getTime()))
+  startRefresh('queue')
 }

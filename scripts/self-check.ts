@@ -20,7 +20,7 @@ import {
   xaiUrlProblem,
 } from '../lib/xai-oauth'
 import { articleText, storiesFromRss, takeUnseen } from '../lib/rss'
-import { DEFAULT_FEEDS, QUEUE_TARGET, ROUND_SIZE, SHORT_REOPEN } from '../lib/constants'
+import { ADDED_FEEDS, ALL_DEFAULT_FEEDS, DEFAULT_FEEDS, MAX_FEEDS, MIN_ROUND_SIZE, QUEUE_TARGET, ROUND_SIZE, SHORT_REOPEN } from '../lib/constants'
 import { articleHost, articleHref, chargeFirst, chargeHeadline, chargedStory, headlineKey, isGoogleNewsUrl, matchFeedUrl, preferArticleUrl, seenArticleUrl } from '../lib/text'
 
 assert.equal(pythonRound(12.5), 12)
@@ -177,7 +177,14 @@ assert.deepEqual(
   ]).map((story) => story.headline),
   ['Man charged with murder after the shooting', 'Shots fired overnight', 'Police seek a suspect'],
 )
-assert.equal(QUEUE_TARGET, 20)
+assert.equal(QUEUE_TARGET, 30)
+assert.equal(MIN_ROUND_SIZE, 1)
+assert.ok(ALL_DEFAULT_FEEDS.length <= MAX_FEEDS)
+assert.equal(new Set(ALL_DEFAULT_FEEDS.map(([, url]) => url)).size, ALL_DEFAULT_FEEDS.length)
+for (const [name, url] of ADDED_FEEDS) {
+  assert.equal(feedName(name), name)
+  assert.equal(publicFeedUrl(url), url)
+}
 assert.equal(SHORT_REOPEN, 40)
 assert.ok(QUEUE_TARGET > ROUND_SIZE)
 assert.deepEqual(
@@ -428,6 +435,18 @@ async function checkImport() {
   assert.equal(publishQueuedRound(), false)
   for (const card of readRound()?.cards || []) dropRoundCard(headlineKey(card.headline), false)
   assert.equal(readRound()?.cards.length, 0)
+  // Fewer than a full round waits for the morning search on page views, then deals short.
+  for (const card of readRound()?.cards || []) dropRoundCard(headlineKey(card.headline), false)
+  assert.equal(publishQueuedRound(), false)
+  assert.equal(readRound()?.cards.length, 0)
+  assert.equal(publishQueuedRound(new Date(), MIN_ROUND_SIZE), true)
+  assert.equal(readRound()?.cards.length, 3)
+  assert.equal(queueNow().length, 0)
+  for (const card of readRound()?.cards || []) {
+    addHeadline('queue', { source: card.source, headline: card.headline, ethnicity: card.ethnicity, url: card.url || '' }, false)
+  }
+  for (const card of readRound()?.cards || []) dropRoundCard(headlineKey(card.headline), false)
+  assert.equal(queueNow().length, 3)
   assert.equal(dealQueued(false), 'Dealt 3 into today’s round. 0 left in the queue.')
   assert.equal(readRound()?.cards.length, 3)
   assert.equal(queueNow().length, 0)

@@ -1,4 +1,4 @@
-import { DEFAULT_FEEDS, MAX_FEEDS } from './constants'
+import { ALL_DEFAULT_FEEDS, MAX_FEEDS } from './constants'
 
 export type Feed = { name: string; url: string; kind: 'rss' | 'cnn' | 'nbc' }
 
@@ -70,5 +70,5 @@ export function parseFeeds(saved: unknown): Feed[] {
 }
 
 export function defaultFeeds(): Feed[] {
-  return DEFAULT_FEEDS.map(([name, url]) => ({ name, url, kind: 'rss' as const }))
+  return ALL_DEFAULT_FEEDS.map(([name, url]) => ({ name, url, kind: 'rss' as const }))
 }
