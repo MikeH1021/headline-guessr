@@ -4,6 +4,9 @@ import { headers } from 'next/headers'
 import { BootScripts } from '@/components/boot-scripts'
 import { roundContext } from '@/lib/roundview'
 import './globals.css'
+import './play-fx.css'
+import './results-fx.css'
+import './home-fx.css'
 
 const sans = Outfit({ subsets: ['latin'], display: 'swap', variable: '--font-sans' })
 const serif = Newsreader({
@@ -105,7 +108,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </div>
         </div>
-        <BootScripts src="/rum.js,/desk.js?v=4,/fx.js?v=2" />
+        <BootScripts src="/rum.js,/desk.js?v=4,/fx.js?v=2,/home-fx.js?v=1" />
       </body>
     </html>
   )
