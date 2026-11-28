@@ -4,7 +4,10 @@ import {
   ETHNICITIES,
   ETHNICITY_CONCURRENCY,
   ETHNICITY_SCHEMA,
+  FEED_CONCURRENCY,
+  FEED_FETCH_BUDGET_MS,
   FEED_SCAN,
+  GOOGLE_FEED_CONCURRENCY,
   MIN_ROUND_SIZE,
   PICK_SCHEMA,
   QUEUE_TAKE,
@@ -17,6 +20,7 @@ import {
 import { interleave, sameEvent } from './deal'
 import { HeadlineError } from './errors'
 import { canonicalEthnicity } from './ethnicity'
+import type { Feed } from './feeds'
 import { publisherUrl } from './google-news'
 import { grok } from './grok'
 import { jobLog, jobSet, jobSnapshot, markRefreshFinished, markRefreshStarted } from './job'
@@ -187,16 +191,45 @@ async function classifySpread(picked: PickedStory[], stopAt: number) {
   }
 }
 
+// Reads every feed with a cap on how many run at once, and a lower cap for Google News so a long
+// list of searches is not sent in one burst. Feeds not started within the time budget are skipped.
+async function fetchFeeds(feeds: Feed[]) {
+  const results: (GatheredStory[] | null)[] = feeds.map(() => null)
+  const stopAt = Date.now() + FEED_FETCH_BUDGET_MS
+  const isGoogle = (feed: Feed) => feed.url.includes('://news.google.com/')
+  const pending = feeds.map((_, index) => index)
+  let googleActive = 0
+  const nextIndex = () => {
+    const at = pending.findIndex((index) => !isGoogle(feeds[index]) || googleActive < GOOGLE_FEED_CONCURRENCY)
+    return at === -1 ? -1 : pending.splice(at, 1)[0]
+  }
+  const worker = async () => {
+    while (pending.length && Date.now() < stopAt) {
+      const index = nextIndex()
+      if (index === -1) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        continue
+      }
+      const google = isGoogle(feeds[index])
+      if (google) googleActive += 1
+      try {
+        results[index] = await storiesFrom(feeds[index], FEED_SCAN)
+      } catch {
+        results[index] = null
+      } finally {
+        if (google) googleActive -= 1
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(FEED_CONCURRENCY, feeds.length) }, worker))
+  if (pending.length) jobLog(`${pending.length} feeds were skipped because reading the feeds ran past the time limit.`)
+  return results
+}
+
 async function searchHeadlines(stopAt: number) {
   const feeds = currentFeeds()
   jobLog(`Fetching ${feeds.length} crime RSS feeds. Reading past already-checked headlines, up to ${QUEUE_TAKE} new ones from each.`)
-  const fetched = await Promise.all(feeds.map(async (feed) => {
-    try {
-      return await storiesFrom(feed, FEED_SCAN)
-    } catch {
-      return null
-    }
-  }))
+  const fetched = await fetchFeeds(feeds)
   const heldHeadlines: string[] = []
   const held = new Set<string>()
   for (const card of [...readQueue(), ...(readRound()?.cards || [])]) {
