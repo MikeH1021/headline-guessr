@@ -11,6 +11,7 @@
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     var day = document.body.getAttribute('data-round-day') || '';
     var streakNow = 0;
+    var streakAtRisk = false;
 
     function loadCareer() {
         try {
@@ -157,6 +158,8 @@
         var played = keys.length;
         if (empty) empty.hidden = played > 0;
         if (body) body.hidden = played === 0;
+        var more = document.getElementById('stats-more');
+        if (more) more.hidden = played === 0;
         if (!played) return;
         var right = 0;
         var asked = 0;
@@ -242,7 +245,16 @@
         var prior = Object.keys(days).filter(function (key) {
             return key !== day && !listed[key];
         }).sort().reverse().slice(0, 6);
-        if (list) prior.forEach(function (key) { list.appendChild(localEdition(key, days[key])); });
+        if (list) {
+            prior.forEach(function (key) { list.appendChild(localEdition(key, days[key])); });
+            if (prior.length) {
+                Array.prototype.slice.call(list.children).sort(function (a, b) {
+                    var x = a.getAttribute('data-day') || '';
+                    var y = b.getAttribute('data-day') || '';
+                    return x < y ? 1 : x > y ? -1 : 0;
+                }).forEach(function (node) { list.appendChild(node); });
+            }
+        }
         var earlier = document.getElementById('earlier');
         if (!earlier) return;
         earlier.textContent = '';
@@ -379,6 +391,7 @@
                 kicker.textContent = 'Streak on the line';
                 kicker.classList.add('is-live');
             }
+            streakAtRisk = true;
             var play = document.querySelector('.hero .play-btn');
             if (play && play.getAttribute('href') === '/game' && play.textContent.trim() === 'Play') {
                 play.textContent = 'Play · day ' + nextStreak;
@@ -459,20 +472,44 @@
 
     var sheet = document.getElementById('stats-sheet');
     var lastFocus = null;
+    var closing = 0;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function openStats(event) {
         if (!sheet) return;
+        if (closing) {
+            window.clearTimeout(closing);
+            closing = 0;
+            sheet.classList.remove('is-closing');
+        }
         paintDesk();
-        lastFocus = event.currentTarget;
+        lastFocus = (event && event.currentTarget && event.currentTarget.focus) ? event.currentTarget : document.activeElement;
         sheet.hidden = false;
         var close = document.getElementById('stats-close');
         if (close && close.focus) close.focus();
         if (window.HGSound) HGSound.tick();
+        try { document.dispatchEvent(new CustomEvent('hg:desk-open')); } catch (err) {}
     }
     function closeStats() {
-        if (!sheet || sheet.hidden) return;
-        sheet.hidden = true;
+        if (!sheet || sheet.hidden || closing) return;
         if (lastFocus && lastFocus.focus) lastFocus.focus();
+        if (calm) {
+            sheet.hidden = true;
+            return;
+        }
+        sheet.classList.add('is-closing');
+        closing = window.setTimeout(function () {
+            closing = 0;
+            sheet.hidden = true;
+            sheet.classList.remove('is-closing');
+        }, 200);
     }
+    window.HGDesk = {
+        career: loadCareer,
+        day: day,
+        streak: function () { return streakNow; },
+        atRisk: function () { return streakAtRisk; },
+        open: function (from) { openStats({ currentTarget: from || null }); },
+    };
     document.querySelectorAll('.stats-open').forEach(function (button) {
         button.addEventListener('click', openStats);
     });
@@ -485,7 +522,7 @@
     }
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') closeStats();
-        if (event.key !== 'Tab' || !sheet || sheet.hidden) return;
+        if (event.key !== 'Tab' || !sheet || sheet.hidden || closing) return;
         var nodes = sheet.querySelectorAll('button, a');
         if (!nodes.length) return;
         var first = nodes[0];
