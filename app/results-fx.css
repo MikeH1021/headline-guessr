@@ -1,1 +1,430 @@
-/* results-page effects layer (polish-3). Loaded after globals.css. */
+/* --------------------------------------------------------------------------
+   Results page payoff. Owned by results-fx.js.
+   html.rx-run is set before first paint on the first view of a round; the script then
+   reveals each piece. Hidden states only exist with motion allowed, and a CSS failsafe
+   (rx-hold) shows everything after a few seconds even if the script never runs.
+   -------------------------------------------------------------------------- */
+
+/* ---- Share actions ---- */
+.share-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.share-card {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent);
+    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+}
+
+.share-card:hover { transform: translateY(-1px); box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 40%, transparent); }
+.share-card:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 40%, transparent); }
+.share-card:focus-visible, .copy-result:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.share-card.is-busy { opacity: 0.7; cursor: progress; }
+
+/* A tiny up-arrow-from-tray glyph, drawn in CSS. */
+.share-card-icon {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-top: 0;
+    border-radius: 0 0 3px 3px;
+    margin-top: 3px;
+}
+
+.share-card-icon::before,
+.share-card-icon::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    background: currentColor;
+}
+
+.share-card-icon::before { top: -6px; width: 2px; height: 10px; margin-left: -1px; border-radius: 1px; }
+.share-card-icon::after {
+    top: -7px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    background: none;
+    border-left: 2px solid currentColor;
+    border-top: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+
+/* ---- Rank ladder: rungs below yours read as climbed. ---- */
+.ladder li.is-you ~ li .ladder-mark {
+    background: color-mix(in srgb, var(--ink) 55%, transparent);
+    box-shadow: none;
+}
+
+/* ---- Percentile meter ---- */
+.pct-meter {
+    position: relative;
+    height: 10px;
+    margin: 10px 0 0;
+    border-radius: 999px;
+    background: var(--tile);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+}
+
+.pct-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, var(--paper-2)), var(--accent));
+    transform: translateX(calc((max(var(--pct, 0), 0.04) - 1) * 100%));
+}
+
+.pct-fill::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--paper-2);
+}
+
+/* ---- Distribution: your column gets a tag and a halo. ---- */
+.dist li { position: relative; }
+
+.dist-you {
+    position: absolute;
+    top: -19px;
+    left: 50%;
+    z-index: 1;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.dist { padding-top: 26px; height: 182px; }
+
+.dist li.is-you .dist-bar {
+    position: relative;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.dist li.is-you .dist-bar::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 8px 8px 4px 4px;
+    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--accent) 70%, transparent);
+    opacity: 0;
+    animation: rx-halo 2.2s 1.2s ease-in-out infinite;
+}
+
+/* ---- Review clippings: hover lift. ---- */
+@media (hover: hover) and (pointer: fine) {
+    .review {
+        transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1), rotate 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .review:hover { translate: 0 -3px; rotate: 0deg; }
+    .review:hover .verdict { scale: 1.08; }
+    .verdict { transition: scale 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+
+/* ---- Share sheet (desktop, or when the native share is unavailable) ---- */
+.rx-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: color-mix(in srgb, #0d0c0b 58%, transparent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.rx-sheet.is-open { opacity: 1; }
+
+.rx-sheet-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(440px, 100%);
+    max-height: calc(100dvh - 32px);
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--paper-2);
+    color: var(--ink);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+    transform: translateY(18px) scale(0.96);
+    transition: transform 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.rx-sheet.is-open .rx-sheet-card { transform: none; }
+
+.rx-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.rx-sheet-head h2 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+}
+
+.rx-sheet-frame {
+    min-height: 0;
+    flex: 1 1 auto;
+    display: grid;
+    place-items: center;
+}
+
+.rx-sheet-frame img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(100dvh - 210px);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(70, 48, 20, 0.2);
+}
+
+.rx-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rx-sheet-actions .play-btn,
+.rx-sheet-actions .btn {
+    flex: 1 1 0;
+    width: auto;
+    padding-inline: 10px;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    min-width: 0;
+    min-height: 46px;
+    margin: 0;
+}
+
+.rx-sheet-actions .is-done { animation: pop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* ---- The ceremony (motion allowed only) ---- */
+@media (prefers-reduced-motion: no-preference) {
+    html.rx-run .score-block .share-tile:not(.rx-on),
+    html.rx-run .score-block:not(.rx-titled) :is(.rank-kicker, .rank-title, .rank-line, .perfect, .one-short),
+    html.rx-run .score-block:not(.rx-done) :is(.rank, .rank-note, .pct-meter) {
+        animation: rx-hold 0.3s 6s both;
+    }
+
+    html.rx-run .score-block .ladder li:not(.rx-lit) {
+        animation: rx-dim 0.3s 6s both;
+    }
+
+    html.rx-run .score-block .score-num { animation: none; }
+
+    html.rx-run .score-block .share-tile.rx-on {
+        animation: rx-tile 0.46s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+    }
+
+    html.rx-run .score-block .share-tile.is-right.rx-on { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14), 0 0 0 0 rgba(63, 191, 111, 0.6); animation-name: rx-tile, rx-tile-glow; animation-duration: 0.46s, 0.7s; }
+    html.rx-run .score-block .share-tile.is-cost.rx-on { animation-name: rx-tile, share-cost; animation-duration: 0.46s, 0.92s; animation-delay: 0s, 0.3s; }
+
+    .score-num.rx-bump { animation: rx-bump 0.26s cubic-bezier(0.2, 1.4, 0.4, 1) both !important; }
+    .score-num.rx-glow { animation: rx-score-glow 1.1s ease-out both !important; }
+
+    html.rx-run .score-block.rx-titled .rank-kicker { animation: rise 0.32s both; }
+
+    html.rx-run .score-block.rx-titled .rank-title {
+        --rx-c: var(--ink);
+        background-image: linear-gradient(100deg, var(--rx-c) 0 40%, #f2b632 46%, #fff1c2 50%, #f2b632 54%, var(--rx-c) 60% 100%);
+        background-size: 320% 100%;
+        background-position: 0% 0;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        transform-origin: left 70%;
+        animation: rx-slam 0.5s cubic-bezier(0.2, 1.35, 0.35, 1) both, rx-shine 1.1s 0.3s ease-in-out both;
+    }
+
+    html.rx-run .score-block.rx-titled .rank-title.is-machine { --rx-c: var(--accent); }
+
+    html.rx-run .score-block.rx-titled .rank-line { animation: rise 0.4s 0.2s both; }
+    html.rx-run .score-block.rx-titled .perfect { animation: sweep-tally 0.46s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    html.rx-run .score-block.rx-titled .one-short { animation: tally-pop 0.42s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    html.rx-run .score-block .ladder li.rx-lit:not(.is-you) {
+        animation: rx-rung 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    }
+
+    html.rx-run .score-block .ladder li.rx-lit:not(.is-you) .ladder-mark { animation: rx-mark 0.36s ease-out both; }
+
+    html.rx-run .score-block .ladder li.is-you:not(.rx-land) {
+        background: transparent;
+        color: var(--ink-soft);
+        font-weight: 400;
+    }
+
+    html.rx-run .score-block .ladder li.is-you:not(.rx-land) .ladder-mark {
+        background: var(--tile);
+        box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    html.rx-run .score-block .ladder li.is-you.rx-land {
+        animation: rx-land 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both, fx-rung 3s 1.2s ease-in-out infinite;
+    }
+
+    html.rx-run .score-block.rx-done .rank { animation: rise 0.4s both; }
+    html.rx-run .score-block.rx-done .rank-note { animation: rise 0.4s 0.08s both; }
+    html.rx-run .score-block.rx-done .pct-meter { animation: rise 0.4s 0.1s both; }
+    html.rx-run .score-block .pct-fill { transition: transform 1s 0.2s cubic-bezier(0.2, 0.9, 0.2, 1); }
+    html.rx-run .score-block:not(.rx-done) .pct-fill { transform: translateX(-100%); }
+
+    /* Skipped by a tap: land everything at once. */
+    html.rx-run .score-block.rx-skip :is(.share-tile, .rank-kicker, .rank-title, .rank-line, .perfect, .one-short, .rank, .rank-note, .pct-meter, .ladder li:not(.is-you), .ladder-mark) {
+        animation-duration: 0.18s !important;
+        animation-delay: 0s !important;
+    }
+    html.rx-run .score-block.rx-skip .rank-title { animation: rx-slam 0.3s cubic-bezier(0.2, 1.35, 0.35, 1) both !important; }
+    html.rx-run .score-block.rx-skip .ladder li.is-you.rx-land { animation: rx-land 0.3s both, fx-rung 3s 1s ease-in-out infinite; }
+    html.rx-run .score-block.rx-skip .pct-fill { transition-delay: 0s; transition-duration: 0.5s; }
+
+    /* Distribution grows in when it scrolls into view. */
+    .dist.rx-wait:not(.rx-in) .dist-bar { animation: none; transform: scaleY(0); }
+    .dist.rx-wait:not(.rx-in) .dist-you { opacity: 0; }
+    .dist.rx-in .dist-bar { animation: rx-bar 0.7s cubic-bezier(0.2, 1.25, 0.35, 1) both; }
+    .dist.rx-in .dist-you { animation: rx-you 0.5s 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both, rx-bob 2.2s 1.4s ease-in-out infinite; }
+
+    /* Review clippings slide in as they scroll up, then the verdict is stamped. */
+    .reviews.rx-wait .review:not(.rx-in) { animation: rx-hold 0.3s 6s both; }
+    .reviews.rx-wait .review:not(.rx-in) .verdict { animation: rx-hold 0.3s 6s both; }
+    .reviews.rx-wait .review.rx-in { animation: rx-clip 0.5s cubic-bezier(0.2, 1, 0.36, 1) both; }
+    .reviews.rx-wait .review.rx-in .verdict { animation-name: rx-stamp; animation-duration: 0.42s; animation-delay: calc(0.22s + var(--rx-d, 0s)); animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1); }
+}
+
+@keyframes rx-hold {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes rx-dim {
+    from { opacity: 0.28; }
+    to { opacity: 1; }
+}
+
+@keyframes rx-tile {
+    0% { opacity: 0; transform: rotateX(-90deg) scale(0.6); }
+    60% { opacity: 1; transform: rotateX(12deg) scale(1.14); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes rx-tile-glow {
+    0% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14), 0 0 0 0 rgba(63, 191, 111, 0.65); }
+    100% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14), 0 0 0 12px rgba(63, 191, 111, 0); }
+}
+
+@keyframes rx-bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.16) translateY(-3px); }
+    100% { transform: scale(1); }
+}
+
+@keyframes rx-score-glow {
+    0% { transform: scale(1); text-shadow: 0 0 0 transparent; }
+    25% { transform: scale(1.08); text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 55%, transparent); }
+    100% { transform: scale(1); text-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
+}
+
+@keyframes rx-slam {
+    0% { opacity: 0; transform: scale(1.9) rotate(-3deg); }
+    55% { opacity: 1; transform: scale(0.94) rotate(0.5deg); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes rx-shine {
+    from { background-position: 100% 0; }
+    to { background-position: 0% 0; }
+}
+
+@keyframes rx-rung {
+    0% { opacity: 0.28; transform: translateX(-6px); }
+    60% { opacity: 1; transform: translateX(3px); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes rx-mark {
+    0% { transform: scale(1); background: var(--accent); }
+    50% { transform: scale(1.6); background: var(--accent); }
+    100% { transform: scale(1); }
+}
+
+@keyframes rx-land {
+    0% { opacity: 0.3; transform: scale(0.9); }
+    55% { opacity: 1; transform: scale(1.05); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes rx-bar {
+    from { transform: scaleY(0); }
+    to { transform: none; }
+}
+
+@keyframes rx-you {
+    from { opacity: 0; transform: translate(-50%, 8px) scale(0.5); }
+    to { opacity: 1; transform: translateX(-50%); }
+}
+
+@keyframes rx-bob {
+    0%, 100% { transform: translateX(-50%); }
+    50% { transform: translate(-50%, -3px); }
+}
+
+@keyframes rx-halo {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+}
+
+@keyframes rx-clip {
+    from { opacity: 0; transform: translateY(26px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes rx-stamp {
+    0% { opacity: 0; transform: scale(2.2) rotate(-14deg); }
+    60% { opacity: 1; transform: scale(0.92) rotate(var(--rx-tilt, -2deg)); }
+    100% { opacity: 1; transform: rotate(var(--rx-tilt, -2deg)); }
+}
+
+.review.is-wrong .verdict { --rx-tilt: 2deg; }
+
+@media (max-width: 420px) {
+    .share-actions { width: 100%; }
+    .share-actions .share-card,
+    .share-actions .copy-result { flex: 1 1 0; justify-content: center; min-height: 42px; }
+}

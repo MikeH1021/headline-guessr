@@ -1,4 +1,5 @@
 import { BootScripts } from '@/components/boot-scripts'
+import type { CSSProperties } from 'react'
 import { redirect } from 'next/navigation'
 import { rankForScore, rankLadder } from '@/lib/scoring'
 import { playableDay, presentResult, refreshResult, resultForDay, roundContext } from '@/lib/roundview'
@@ -62,6 +63,11 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const perfect = result.score === total && total > 0
   const missCount = result.userAnswers.filter((guess, index) => guess !== (answers[index] || '')).length
   const oneShort = !perfect && total > 1 && missCount === 1
+  const percentile = Math.max(0, Math.min(100, parseInt(String(result.ordinal || ''), 10) || 0))
+  const pattern = result.userAnswers.map((guess, index) => (answers[index] === guess ? '1' : '0')).join('')
+  const ceremonyKey = `hg-rx:${day || result.roundDay || ''}:${pattern}`
+  // Runs before first paint: the first view of a finished round gets the full reveal, so hold the pieces back.
+  const ceremonyBoot = `try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&sessionStorage.getItem(${JSON.stringify(ceremonyKey)})!=='1')document.documentElement.classList.add('rx-run')}catch(e){}`
   const againLabel = perfect ? 'Hold the sweep' : result.score > 0 ? `Beat ${result.score}` : 'Play again'
   return (
     <div className="frame">
@@ -71,7 +77,8 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
         {round.roundLabel && <p className="dateline">{round.roundLabel}</p>}
       </header>
       <main id="main">
-        <div className="score-block">
+        <script dangerouslySetInnerHTML={{ __html: ceremonyBoot }} />
+        <div className="score-block" data-ceremony="" data-rx-key={ceremonyKey} data-tier={tier.id} data-score={result.score} data-total={total}>
           <p className="kicker">{day ? 'Earlier round' : 'Today’s round'}</p>
           <p className="score">
             <span className="score-num" data-score={result.score}>{result.score}</span>
@@ -93,7 +100,12 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
                 )
               })}
             </div>
-            <button type="button" className="copy-result" id="copy-result">Copy result</button>
+            <div className="share-actions">
+              <button type="button" className="share-card" id="share-card" aria-haspopup="dialog">
+                <span className="share-card-icon" aria-hidden="true"></span>Share card
+              </button>
+              <button type="button" className="copy-result" id="copy-result">Copy result</button>
+            </div>
           </div>
           <p className="rank-kicker">You are</p>
           <h2 className={`rank-title is-${tier.id}`} data-tier={tier.id}>{tier.title}</h2>
@@ -114,6 +126,9 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
           ) : (
             <>
               <p className="rank">{result.ordinal} percentile</p>
+              <div className="pct-meter" aria-hidden="true" style={{ '--pct': String(percentile / 100) } as CSSProperties}>
+                <span className="pct-fill"></span>
+              </div>
               <p className="rank-note">Out of {result.plays} plays of this round.</p>
             </>
           )}
@@ -128,6 +143,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
               const bar = count === 0 ? 0 : Math.max(ratio, 12)
               return (
                 <li key={index} className={index === result.score ? 'is-you' : undefined}>
+                  {index === result.score && <span className="dist-you" aria-hidden="true">You</span>}
                   <span className="dist-count">{count || ''}</span>
                   <span className="dist-track">
                     <span className="dist-bar" style={{ height: `${bar}%`, animationDelay: `calc(var(--intro, 0s) + ${index * 45}ms)` }} />
@@ -196,7 +212,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
           <p className="next-round" data-at={round.nextRoundIso}>Next round <time></time></p>
         </div>
       </main>
-      <BootScripts src="/sound.js?v=8,/results.js?v=3,/results-fx.js?v=1" />
+      <BootScripts src="/sound.js?v=9,/results.js?v=4,/results-fx.js?v=2" />
     </div>
   )
 }
