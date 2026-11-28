@@ -405,6 +405,8 @@
             rays.setAttribute('aria-hidden', 'true');
             block.insertBefore(rays, block.firstChild);
         }
+        // results-fx.js runs the reveal ceremony, confetti and percentile count on this page.
+        if (block && block.hasAttribute('data-ceremony')) return;
         var score = Number(number.getAttribute('data-score')) || 0;
         var of = document.querySelector('.score-of');
         var total = Number(((of && of.textContent) || '').replace(/[^0-9]/g, '')) || 0;
