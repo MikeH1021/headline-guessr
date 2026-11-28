@@ -29,6 +29,11 @@
     var attemptId = String(Date.now());
     document.documentElement.style.setProperty('--hold', (reduce ? 480 : 1200) + 'ms');
 
+    // Effects hooks: play-fx.js listens for these. Purely cosmetic; nothing listens back.
+    function emit(name, detail) {
+        try { document.dispatchEvent(new CustomEvent('hg:' + name, { detail: detail })); } catch (err) {}
+    }
+
     function readClock() {
         try { return JSON.parse(sessionStorage.getItem('hg-clock') || '{}'); } catch (err) { return {}; }
     }
@@ -434,9 +439,12 @@
         card.classList.remove('is-shake');
         paintLock(card, select.value);
         if (value) {
+            var chosen = card.querySelector('.choice.is-selected');
+            var choiceIndex = Array.prototype.indexOf.call(card.querySelectorAll('.choice'), chosen);
             startClock();
-            if (window.HGSound) HGSound.tick();
-            if (window.HGFX) HGFX.pick(card.querySelector('.choice.is-selected'));
+            if (window.HGSound) HGSound.tick(choiceIndex);
+            if (window.HGFX) HGFX.pick(chosen);
+            emit('pick', { card: card, button: chosen, choice: choiceIndex, index: index, total: total });
         }
     }
 
@@ -529,6 +537,7 @@
             window.setTimeout(function () { wrap.classList.remove('is-flipping'); }, reduce ? 40 : 720);
         }
         paintChase();
+        emit('reveal', { card: card, correct: correct, run: run, broke: broke, sweeping: sweeping, oneShort: oneShort, count: correctCount, index: index, total: total });
         if (window.HGFX) {
             HGFX.reveal({ card: card, correct: correct, run: run, broke: broke, sweeping: sweeping, oneShort: oneShort, count: correctCount, back: correct && restarting });
         }
@@ -536,7 +545,7 @@
             if (correct) {
                 if (restarting && HGSound.back) HGSound.back();
                 else {
-                    HGSound.right();
+                    HGSound.right(run);
                     if (run >= 2 && HGSound.straight) HGSound.straight(run);
                 }
             } else {
@@ -584,6 +593,7 @@
         index += 1;
         upcoming.classList.add('is-active');
         if (window.HGFX) HGFX.deal(upcoming);
+        emit('deal', { card: upcoming, from: current, index: index, total: total, run: run, count: correctCount });
         updateProgress();
         heatCard();
         var wrap = document.querySelector('.stage-wrap');
@@ -773,6 +783,7 @@
         cards[index].classList.add('is-locked');
         lock.textContent = 'Scoring';
         lock.classList.add('is-scoring');
+        emit('score', { card: cards[index], count: correctCount, total: total });
         storePace();
         storeRun();
         storeChase();
@@ -890,5 +901,6 @@
         sessionStorage.removeItem('hg-rum-done');
     } catch (err) {}
     if (window.HGSound) HGSound.mountToggle();
+    emit('ready', { card: cards[index], index: index, total: total });
     if (form.focus) form.focus({ preventScroll: true });
 })();

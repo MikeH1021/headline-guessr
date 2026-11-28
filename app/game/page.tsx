@@ -124,7 +124,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
       </main>
       {cards.length > 0 && (
         <>
-          <BootScripts src="/sound.js?v=8,/game.js?v=23,/play-fx.js?v=1" />
+          <BootScripts src="/sound.js?v=9,/game.js?v=24,/play-fx.js?v=2" />
         </>
       )}
     </div>

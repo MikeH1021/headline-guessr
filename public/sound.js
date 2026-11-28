@@ -83,13 +83,48 @@
         });
     }
 
-    function tick() {
+    // Pick click. Each answer slot has its own note on a pentatonic step, so
+    // flicking between answers plays a little scale.
+    var PICK = [587, 659, 784, 880, 1046];
+
+    function tick(slot) {
         if (muted()) return;
         var audio = resume();
         if (!audio) return;
         var now = audio.currentTime;
-        knock(audio, now, 0.03, 0.12, 2200);
-        voice(audio, now, 740, 0.05, 'triangle', 0.04);
+        var freq = slot >= 0 && slot < PICK.length ? PICK[slot] : 740;
+        knock(audio, now, 0.025, 0.14, 2600);
+        voice(audio, now, freq, 0.06, 'triangle', 0.05);
+        voice(audio, now + 0.012, freq * 2, 0.04, 'sine', 0.014);
+    }
+
+    // Key the right-answer chime climbs into as a run builds.
+    var LIFT = [0, 0, 2, 4, 5, 7, 9, 11, 12];
+
+    function lift(run) {
+        var step = LIFT[Math.max(0, Math.min(LIFT.length - 1, run | 0))];
+        return Math.pow(2, step / 12);
+    }
+
+    // The thud of a card being locked in.
+    function slam() {
+        if (muted()) return;
+        var audio = resume();
+        if (!audio) return;
+        var now = audio.currentTime;
+        voice(audio, now, 120, 0.12, 'sine', 0.16, 52);
+        knock(audio, now, 0.05, 0.16, 520);
+    }
+
+    // Final card heartbeat: two soft low thumps.
+    function pulse(urgent) {
+        if (muted()) return;
+        var audio = resume();
+        if (!audio || audio.state !== 'running') return;
+        var now = audio.currentTime;
+        var peak = urgent ? 0.13 : 0.1;
+        voice(audio, now, 78, 0.13, 'sine', peak, 48);
+        voice(audio, now + 0.17, 70, 0.15, 'sine', peak * 0.75, 44);
     }
 
     function next() {
@@ -108,8 +143,14 @@
         if (!audio) return;
         var now = audio.currentTime;
         knock(audio, now, 0.04, 0.16, 1400);
+        // A short snare roll that tightens into the final card.
+        for (var i = 0; i < 7; i++) {
+            var at = now + 0.05 + (1 - Math.pow(0.82, i)) * 0.34;
+            knock(audio, at, 0.03, 0.035 + i * 0.008, 1800 + i * 120);
+        }
         voice(audio, now, 880, 0.09, 'triangle', 0.07);
         voice(audio, now + 0.09, 1318, 0.16, 'sine', 0.06);
+        voice(audio, now + 0.05, 98, 0.5, 'sine', 0.07, 147);
     }
 
     function miss() {
@@ -121,16 +162,22 @@
         knock(audio, now, 0.05, 0.06, 280);
     }
 
-    function right() {
+    function right(run) {
         if (muted()) return;
         var audio = resume();
         if (!audio) return;
         var now = audio.currentTime;
-        voice(audio, now, 523, 0.12, 'triangle', 0.1);
-        voice(audio, now + 0.07, 659, 0.12, 'triangle', 0.09);
-        voice(audio, now + 0.14, 784, 0.16, 'triangle', 0.1);
-        voice(audio, now + 0.22, 1046, 0.2, 'sine', 0.06);
+        var k = lift(run);
+        voice(audio, now, 523 * k, 0.12, 'triangle', 0.1);
+        voice(audio, now + 0.07, 659 * k, 0.12, 'triangle', 0.09);
+        voice(audio, now + 0.14, 784 * k, 0.16, 'triangle', 0.1);
+        voice(audio, now + 0.22, 1046 * k, 0.2, 'sine', 0.06);
         knock(audio, now + 0.14, 0.04, 0.08, 1800);
+        if (run >= 3) {
+            // A hot run adds a bright shimmer over the chord.
+            voice(audio, now + 0.22, 1568 * k, 0.24, 'sine', 0.022);
+            voice(audio, now + 0.26, 2093 * k, 0.22, 'sine', 0.016);
+        }
     }
 
     // A step back onto the run. Shorter than a right answer, same chord.
@@ -151,7 +198,7 @@
         var now = audio.currentTime;
         // C major arpeggio, justly tuned to the chime's C. Two correct plays
         // the first two notes (C–E), three plays C–E–G, four plays C–E–G–C.
-        var root = 523;
+        var root = 523 * lift(count);
         var steps = [1, 5 / 4, 3 / 2];
         var notes = Math.max(2, Math.min(10, count | 0));
         var gap = 0.09;
@@ -179,10 +226,11 @@
         var audio = resume();
         if (!audio) return;
         var now = audio.currentTime;
-        voice(audio, now, 392, 0.16, 'sawtooth', 0.045, 277);
-        voice(audio, now + 0.12, 311, 0.22, 'triangle', 0.08, 185);
+        voice(audio, now, 392, 0.16, 'triangle', 0.05, 277);
+        voice(audio, now + 0.12, 311, 0.22, 'triangle', 0.07, 185);
         voice(audio, now + 0.16, 233, 0.28, 'sine', 0.05, 140);
-        knock(audio, now + 0.02, 0.08, 0.1, 240);
+        voice(audio, now, 90, 0.2, 'sine', 0.12, 50);
+        knock(audio, now + 0.02, 0.08, 0.08, 240);
     }
 
     // Percussion only. A pitched crack stacks on the falling wrong chord.
@@ -301,6 +349,8 @@
         running: running,
         muted: muted,
         tick: tick,
+        slam: slam,
+        pulse: pulse,
         next: next,
         last: last,
         miss: miss,
