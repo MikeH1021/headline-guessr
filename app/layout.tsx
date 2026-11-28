@@ -95,20 +95,39 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
             <p className="sheet-empty" id="stats-empty" hidden>Finish a round and this desk fills in.</p>
             <div id="stats-body" hidden>
+              <div className="hx-level" id="desk-level" hidden>
+                <div className="hx-level-disc" aria-hidden="true"><span id="desk-level-num">1</span></div>
+                <div className="hx-level-text">
+                  <p className="hx-level-kicker">Level <span id="desk-level-label">1</span> · <span id="desk-xp">0</span> XP</p>
+                  <p className="hx-level-title" id="desk-level-title">Intern</p>
+                  <div className="hx-bar" aria-hidden="true"><span className="hx-bar-fill" id="desk-level-bar" /></div>
+                  <p className="hx-level-next" id="desk-level-next"></p>
+                </div>
+              </div>
               <div className="stat-row">
                 <p><strong id="stat-played">0</strong><span>Played</span></p>
                 <p><strong id="stat-streak">0</strong><span>Streak</span></p>
                 <p><strong id="stat-best">0</strong><span>Best</span></p>
                 <p><strong id="stat-sweeps">0</strong><span>Sweeps</span></p>
               </div>
+            </div>
+            <section className="hx-badges" id="desk-badges" aria-labelledby="desk-badges-title" hidden>
+              <div className="hx-badges-head">
+                <h3 id="desk-badges-title">Badges</h3>
+                <p className="hx-badges-count" id="desk-badges-count"></p>
+              </div>
+              <p className="hx-badges-next" id="desk-badges-next"></p>
+              <ul className="hx-badge-grid" id="desk-badge-grid"></ul>
+            </section>
+            <div id="stats-more" hidden>
               <p className="most" id="stats-most"></p>
               <ol className="career-ranks" id="career-ranks"></ol>
               <div className="editions" id="editions"></div>
-              <p className="colophon">Kept on this browser.</p>
             </div>
+            <p className="colophon">Kept on this browser.</p>
           </div>
         </div>
-        <BootScripts src="/rum.js,/desk.js?v=4,/fx.js?v=2,/home-fx.js?v=1" />
+        <BootScripts src="/rum.js,/desk.js?v=5,/fx.js?v=2,/home-fx.js?v=2" />
       </body>
     </html>
   )
