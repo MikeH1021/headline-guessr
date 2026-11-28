@@ -1,1 +1,515 @@
-/* play-page effects layer (polish-3). Loaded after globals.css. */
+/* play-page effects layer (polish-3). Loaded after globals.css.
+   Driven by public/play-fx.js. Every rule is cosmetic; the round plays the same without it. */
+
+/* --------------------------------------------------------------------------
+   Combo meter: five cells under the pips that charge with each right answer
+   and shatter when a run breaks.
+   -------------------------------------------------------------------------- */
+
+.play .progress { position: relative; }
+
+.pfx-meter {
+    position: absolute;
+    left: 50%;
+    bottom: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 16px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+/* Same width as the multiplier, so the cells stay centred under the pips. */
+.pfx-meter::before { content: ""; width: 2.6em; font-size: 0.82rem; }
+
+.pfx-meter-track {
+    position: relative;
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+    overflow: visible;
+}
+
+.pfx-seg {
+    --c: #3fbf6f;
+    display: block;
+    width: 24px;
+    height: 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 13%, transparent);
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.pfx-seg:nth-child(2) { --c: #8fcf3c; }
+.pfx-seg:nth-child(3) { --c: #f2b632; }
+.pfx-seg:nth-child(4) { --c: #ff8a1f; }
+.pfx-seg:nth-child(5) { --c: #ff4d2e; }
+
+.pfx-seg.is-on {
+    background: var(--c);
+    box-shadow: 0 0 9px color-mix(in srgb, var(--c) 70%, transparent), inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+}
+
+.pfx-seg.is-new { animation: pfx-seg-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+
+.pfx-seg.is-shard { animation: pfx-shard 0.56s cubic-bezier(0.25, 0.6, 0.45, 1) forwards; }
+
+.pfx-mult {
+    min-width: 2.6em;
+    color: var(--yes);
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transform-origin: left center;
+}
+
+.pfx-meter[data-run="3"] .pfx-mult,
+.pfx-meter[data-run="4"] .pfx-mult { color: #e07a12; }
+
+.pfx-meter.is-max .pfx-mult {
+    background: linear-gradient(90deg, #ff4d2e, #ff8a1f 45%, #f2b632);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.pfx-mult.is-bump { animation: pfx-bump 0.42s cubic-bezier(0.2, 1.6, 0.4, 1); }
+
+.pfx-mult.is-broke {
+    color: var(--no);
+    background: none;
+    text-decoration: line-through 2px;
+    animation: shake 0.36s ease;
+}
+
+.pfx-meter.is-crack .pfx-meter-track {
+    background: color-mix(in srgb, var(--no) 18%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--no) 45%, transparent);
+    animation: shake 0.36s ease;
+}
+
+/* Full meter: a light runs along the cells; more than five gives it a kick. */
+.pfx-meter.is-max .pfx-meter-track::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+    background-size: 200% 100%;
+    mix-blend-mode: overlay;
+    animation: pfx-meter-run 1.3s linear infinite;
+}
+
+.pfx-meter.is-max .pfx-meter-track { box-shadow: 0 0 14px rgba(255, 110, 40, 0.35), inset 0 0 0 1px rgba(255, 110, 40, 0.4); }
+.pfx-meter.is-surge .pfx-meter-track { animation: pfx-surge 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+
+@media (max-width: 640px) {
+    .pfx-meter { bottom: 8px; gap: 6px; }
+    .pfx-seg { width: 20px; height: 6px; }
+}
+
+@media (max-height: 740px) {
+    .pfx-meter { bottom: 3px; }
+}
+
+/* The streak label stays on one line on a phone. */
+.play .tally { white-space: nowrap; }
+
+@media (max-width: 640px) {
+    .play .tally { letter-spacing: 0.08em; font-size: 0.72rem; }
+    .play .tally .streak-fire { margin-right: 0.18em; }
+}
+
+/* --------------------------------------------------------------------------
+   Heat: a warm glow rises from the bottom of the screen as a run builds,
+   and embers drift up behind the headline from three in a row.
+   -------------------------------------------------------------------------- */
+
+.pfx-glow {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60vh;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        radial-gradient(70% 90% at 50% 105%, rgba(255, 96, 28, 0.42), transparent 70%),
+        radial-gradient(40% 60% at 15% 100%, rgba(255, 170, 40, 0.26), transparent 70%),
+        radial-gradient(40% 60% at 85% 100%, rgba(255, 170, 40, 0.26), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+
+body[data-pfx-heat="1"] .pfx-glow { opacity: 0.14; }
+body[data-pfx-heat="2"] .pfx-glow { opacity: 0.3; }
+body[data-pfx-heat="3"] .pfx-glow { opacity: 0.5; }
+body[data-pfx-heat="4"] .pfx-glow { opacity: 0.7; }
+body[data-pfx-heat="5"] .pfx-glow { opacity: 0.9; animation: pfx-flicker 1.7s ease-in-out infinite alternate; }
+
+.pfx-embers {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: -1;
+    display: none;
+    height: 0;
+    pointer-events: none;
+}
+
+body[data-pfx-heat="3"] .card.is-active .pfx-embers,
+body[data-pfx-heat="4"] .card.is-active .pfx-embers,
+body[data-pfx-heat="5"] .card.is-active .pfx-embers { display: block; }
+
+.pfx-embers span {
+    position: absolute;
+    left: var(--x);
+    bottom: 4px;
+    display: none;
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff6d0 0 22%, #ffb02e 45%, rgba(255, 80, 30, 0) 72%);
+    opacity: 0;
+    animation: pfx-ember var(--t) cubic-bezier(0.3, 0.4, 0.6, 1) var(--d) infinite;
+}
+
+body[data-pfx-heat="3"] .pfx-embers span:nth-child(-n+5),
+body[data-pfx-heat="4"] .pfx-embers span:nth-child(-n+8),
+body[data-pfx-heat="5"] .pfx-embers span { display: block; }
+
+/* --------------------------------------------------------------------------
+   Press feel: answers squash under a finger and spring back; a ripple
+   spreads from the exact press point.
+   -------------------------------------------------------------------------- */
+
+.choice {
+    transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease, box-shadow 0.12s ease, scale 0.42s cubic-bezier(0.3, 1.9, 0.45, 1);
+}
+
+.lock {
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, scale 0.42s cubic-bezier(0.3, 1.9, 0.45, 1);
+}
+
+.choice.pfx-down,
+.lock.pfx-down {
+    transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease, box-shadow 0.12s ease, scale 0.07s ease-out;
+}
+
+.choice.pfx-down { scale: 0.975 0.93; }
+.lock.pfx-down { scale: 0.97 0.9; }
+
+.pfx-ink {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.pfx-ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.2;
+    transform: translate(-50%, -50%) scale(0);
+    animation: pfx-ripple 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+/* Locking in lands with a thud: the whole card gives a little, then springs. */
+html.js .card.is-active { transition: scale 0.46s cubic-bezier(0.3, 1.8, 0.45, 1); }
+html.js .card.is-active.pfx-thud { scale: 0.972; transition: scale 0.08s ease-in; }
+
+/* A card you got right is filed up and away; a miss is swept off to the side. */
+html.js .card.is-leaving.pfx-out-won { animation: pfx-out-won 0.44s cubic-bezier(0.5, 0, 0.75, 0.2) forwards; }
+html.js .card.is-leaving.pfx-out-lost { animation: pfx-out-lost 0.44s cubic-bezier(0.45, 0, 0.7, 0.3) forwards; }
+
+/* Pips land with a bounce and a ring. */
+.progress .pip { position: relative; }
+
+.progress .pip.is-right.pfx-pop {
+    animation: pip-yes 0.5s cubic-bezier(0.45, 0, 0.2, 1) 0.12s both, pfx-pip-bounce 0.46s cubic-bezier(0.2, 1.5, 0.4, 1) 0.5s;
+}
+
+.progress .pip.is-wrong.pfx-pop-no {
+    animation: pip-no 0.5s cubic-bezier(0.45, 0, 0.2, 1) both, pfx-pip-drop 0.4s ease 0.42s;
+}
+
+.progress .pip.pfx-pop::before,
+.progress .pip.pfx-pop-no::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 7px;
+    border: 2px solid var(--yes);
+    opacity: 0;
+    pointer-events: none;
+    animation: pfx-pip-ring 0.6s ease-out 0.5s;
+}
+
+.progress .pip.pfx-pop-no::before { border-color: var(--no); animation-delay: 0.38s; }
+
+/* --------------------------------------------------------------------------
+   Perfect so far: holographic foil across the live card, and the folio
+   says so.
+   -------------------------------------------------------------------------- */
+
+.pfx-foil {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: none;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.card.pfx-perfect:not(.is-revealed) .pfx-foil { display: block; }
+
+.pfx-foil::before {
+    content: "";
+    position: absolute;
+    top: -10%;
+    bottom: -10%;
+    left: -100%;
+    width: 300%;
+    background: linear-gradient(105deg,
+        transparent 34%,
+        rgba(255, 120, 210, 0.16) 40%,
+        rgba(110, 200, 255, 0.2) 45%,
+        rgba(255, 232, 110, 0.22) 50%,
+        rgba(120, 240, 170, 0.18) 55%,
+        transparent 61%);
+    animation: pfx-foil 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.pfx-foil::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1.5px rgba(214, 170, 60, 0.55);
+}
+
+.card.pfx-perfect:not(.is-revealed) .folio {
+    background: linear-gradient(90deg, #d9468f, #3f8fe0 35%, #2fae62 65%, #d9a514);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.card.pfx-perfect:not(.is-revealed) .folio::before {
+    content: "Perfect · ";
+    font-family: var(--sans);
+    font-size: 0.62rem;
+    font-style: normal;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    vertical-align: 0.18em;
+}
+
+/* --------------------------------------------------------------------------
+   Final card: the room darkens at the edges and beats with a heartbeat, the
+   headline leans in, and a tag replaces the card number.
+   -------------------------------------------------------------------------- */
+
+.pfx-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: radial-gradient(ellipse 78% 72% at 50% 46%, transparent 52%, rgba(40, 24, 12, 0.26) 100%);
+    opacity: 0;
+    transition: opacity 0.7s ease;
+}
+
+.pfx-vignette::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 78% 72% at 50% 46%, transparent 58%, color-mix(in srgb, var(--accent) 30%, transparent) 100%);
+    opacity: 0;
+}
+
+.pfx-vignette.is-beat::after { animation: pfx-beat 0.6s ease-out; }
+
+body.pfx-final .pfx-vignette { opacity: 1; }
+
+.card.pfx-final.is-active:not(.is-revealed) .headline {
+    transform-origin: 0 60%;
+    animation: pfx-lean 9s cubic-bezier(0.2, 0.6, 0.3, 1) 0.5s both;
+}
+
+.card.pfx-final:not(.is-revealed) .folio { display: none; }
+
+.pfx-final-tag {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 0.3rem 0.62rem 0.28rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--sans);
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: fx-slam 0.46s cubic-bezier(0.2, 1.4, 0.4, 1) 0.18s both;
+    --tilt: -3deg;
+}
+
+.pfx-final-tag::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+    animation: pfx-tag-ping 1.4s ease-out 0.7s infinite;
+}
+
+.card.is-revealed .pfx-final-tag { display: none; }
+
+/* --------------------------------------------------------------------------
+   Dark mode
+   -------------------------------------------------------------------------- */
+
+@media (prefers-color-scheme: dark) {
+    .pfx-vignette { background: radial-gradient(ellipse 78% 72% at 50% 46%, transparent 48%, rgba(0, 0, 0, 0.55) 100%); }
+    .pfx-glow { mix-blend-mode: screen; }
+    .pfx-foil::before {
+        mix-blend-mode: screen;
+        background: linear-gradient(105deg,
+            transparent 40%,
+            rgba(255, 120, 210, 0.1) 44%,
+            rgba(110, 200, 255, 0.13) 47.5%,
+            rgba(255, 232, 110, 0.13) 50.5%,
+            rgba(120, 240, 170, 0.1) 54%,
+            transparent 58%);
+    }
+    .pfx-meter[data-run="3"] .pfx-mult,
+    .pfx-meter[data-run="4"] .pfx-mult { color: #ffa040; }
+    .pfx-mult { color: var(--good); }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion: the global rule stops the animations; hide the purely
+   kinetic pieces and keep the state (meter cells, tag, glow) readable.
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .pfx-embers,
+    .pfx-foil::before,
+    .pfx-ripple,
+    .pfx-vignette::after,
+    .pfx-meter.is-max .pfx-meter-track::after { display: none !important; }
+    .choice.pfx-down, .lock.pfx-down, html.js .card.is-active.pfx-thud { scale: none; }
+}
+
+/* -------------------------------------------------------------------------- */
+
+@keyframes pfx-seg-in {
+    0% { transform: scale(1.5, 2.6); filter: brightness(1.9); }
+    100% { transform: none; filter: none; }
+}
+
+@keyframes pfx-shard {
+    0% { transform: none; opacity: 1; }
+    100% { transform: translate(var(--dx, 0), var(--dy, 14px)) rotate(var(--rot, 30deg)) scale(0.5); opacity: 0; }
+}
+
+@keyframes pfx-bump {
+    0% { transform: scale(1.9); }
+    100% { transform: none; }
+}
+
+@keyframes pfx-surge {
+    0% { transform: scale(1.12); }
+    100% { transform: none; }
+}
+
+@keyframes pfx-meter-run {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+}
+
+@keyframes pfx-flicker {
+    from { opacity: 0.9; }
+    to { opacity: 0.66; }
+}
+
+@keyframes pfx-ember {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+    14% { opacity: 1; }
+    70% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(var(--sway, 0), -150px) scale(1.15); }
+}
+
+@keyframes pfx-ripple {
+    to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+@keyframes pfx-out-won {
+    0% { transform: none; }
+    22% { transform: translateY(2%) scale(0.98); }
+    100% { transform: translate(-4%, -112%) rotate(-6deg) scale(0.94); }
+}
+
+@keyframes pfx-out-lost {
+    0% { transform: none; }
+    22% { transform: translateX(2%) rotate(1deg); }
+    100% { transform: translate(-112%, 10%) rotate(-11deg); }
+}
+
+@keyframes pfx-pip-bounce {
+    0%, 100% { scale: 1; }
+    35% { scale: 1.38; }
+}
+
+@keyframes pfx-pip-drop {
+    0%, 100% { scale: 1; }
+    40% { scale: 0.72; }
+}
+
+@keyframes pfx-pip-ring {
+    0% { opacity: 0.9; transform: scale(1); }
+    100% { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes pfx-foil {
+    from { transform: translateX(-34%); }
+    to { transform: translateX(34%); }
+}
+
+@keyframes pfx-beat {
+    0% { opacity: 0; }
+    18% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes pfx-lean {
+    from { scale: 1; }
+    to { scale: 1.035; }
+}
+
+@keyframes pfx-tag-ping {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+    100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+/* Desktop: the meter matches the larger pips. */
+@media (min-width: 700px) {
+    .pfx-seg { width: 34px; height: 8px; }
+    .pfx-meter-track { gap: 4px; padding: 3px 4px; }
+    .pfx-mult, .pfx-meter::before { font-size: 0.92rem; }
+}
