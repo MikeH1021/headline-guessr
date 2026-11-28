@@ -513,3 +513,24 @@ body.pfx-final .pfx-vignette { opacity: 1; }
     .pfx-meter-track { gap: 4px; padding: 3px 4px; }
     .pfx-mult, .pfx-meter::before { font-size: 0.92rem; }
 }
+
+/* Integration pass: the +1 float reads as a solid chip instead of fading text. */
+.fx-float {
+    z-index: 60;
+    padding: 0.1em 0.5em 0.14em;
+    font-size: 1.35rem;
+    border-radius: 999px;
+    color: #fff;
+    text-shadow: none;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    animation-name: fx-float-chip;
+}
+.fx-float.is-right { color: #fff; background: var(--good); }
+.fx-float.is-fire { font-size: 1.55rem; color: #fff; background: linear-gradient(135deg, #ff9a1f, #e5381c); }
+.fx-float.is-wrong { color: #fff; background: var(--accent); }
+@keyframes fx-float-chip {
+    0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); }
+    16% { opacity: 1; transform: translate(-50%, -100%) scale(1.15); }
+    65% { opacity: 1; transform: translate(-50%, -190%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -260%) scale(0.96); }
+}
