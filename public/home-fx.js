@@ -15,7 +15,7 @@
     var BADGES = [
         ['first', '🗞️', 'First edition', 'Finish a round', 'rounds', 1, 1],
         ['sweep1', '🧹', 'Sweeper', 'Get every card right', 'sweeps', 1, 1],
-        ['streak3', '🎩', 'Hat trick', '3-day streak', 'streak', 3, 1],
+        ['streak3', '📅', 'Three-peat', '3-day streak', 'streak', 3, 1],
         ['close', '🤏', 'So close', 'Finish one short of a sweep', 'close', 1, 1],
         ['weekend', '☕', 'Weekend edition', 'Play a Saturday and Sunday', 'weekend', 1, 1],
         ['rebound', '📈', 'Rebound', 'Beat your last score by 3+', 'rebound', 1, 1],
