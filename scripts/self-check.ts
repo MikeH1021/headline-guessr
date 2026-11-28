@@ -20,7 +20,7 @@ import {
   xaiUrlProblem,
 } from '../lib/xai-oauth'
 import { articleText, storiesFromRss, takeUnseen } from '../lib/rss'
-import { ADDED_FEEDS, ALL_DEFAULT_FEEDS, DEFAULT_FEEDS, MAX_FEEDS, MIN_ROUND_SIZE, QUEUE_TARGET, ROUND_SIZE, SHORT_REOPEN } from '../lib/constants'
+import { ADDED_FEED_BATCHES, ADDED_FEEDS, ADDED_FEEDS_VERSION, ALL_DEFAULT_FEEDS, DEFAULT_FEEDS, MAX_FEEDS, MIN_ROUND_SIZE, QUEUE_TARGET, ROUND_SIZE, SHORT_REOPEN } from '../lib/constants'
 import { articleHost, articleHref, chargeFirst, chargeHeadline, chargedStory, headlineKey, isGoogleNewsUrl, matchFeedUrl, preferArticleUrl, seenArticleUrl } from '../lib/text'
 
 assert.equal(pythonRound(12.5), 12)
@@ -185,6 +185,14 @@ for (const [name, url] of ADDED_FEEDS) {
   assert.equal(feedName(name), name)
   assert.equal(publicFeedUrl(url), url)
 }
+assert.ok(ALL_DEFAULT_FEEDS.length + 25 <= MAX_FEEDS)
+assert.equal(ALL_DEFAULT_FEEDS.length, 246)
+assert.deepEqual(ADDED_FEED_BATCHES.flatMap(([, batch]) => batch), ADDED_FEEDS)
+assert.equal(ADDED_FEED_BATCHES[ADDED_FEED_BATCHES.length - 1][0], ADDED_FEEDS_VERSION)
+for (let index = 1; index < ADDED_FEED_BATCHES.length; index += 1) {
+  assert.ok(ADDED_FEED_BATCHES[index - 1][0] < ADDED_FEED_BATCHES[index][0])
+}
+assert.equal(ADDED_FEED_BATCHES[1][1].length, 141)
 assert.equal(SHORT_REOPEN, 40)
 assert.ok(QUEUE_TARGET > ROUND_SIZE)
 assert.deepEqual(
@@ -303,7 +311,21 @@ async function checkImport() {
   assert.equal(low.reasoning?.effort, 'low')
   assert.equal(olderModel.reasoning, undefined)
 
-  const { currentModel, readRound } = await import('../lib/store')
+  const { currentModel, readRound, feedsToSeed } = await import('../lib/store')
+  {
+    const [firstVersion, firstBatch] = ADDED_FEED_BATCHES[0]
+    const [, secondBatch] = ADDED_FEED_BATCHES[1]
+    const kept = DEFAULT_FEEDS.slice(0, 2).map(([name, url]) => ({ name, url, kind: 'rss' as const }))
+    // The admin removed one feed from the first batch after it was seeded. It stays removed.
+    const afterFirst = [...kept, ...firstBatch.slice(1).map(([name, url]) => ({ name, url, kind: 'rss' as const }))]
+    const seeded = feedsToSeed(afterFirst, firstVersion)
+    assert.equal(seeded.length, afterFirst.length + secondBatch.length)
+    assert.ok(!seeded.some((feed) => feed.url === firstBatch[0][1]))
+    assert.equal(new Set(seeded.map((feed) => feed.url)).size, seeded.length)
+    assert.deepEqual(feedsToSeed(afterFirst, ADDED_FEEDS_VERSION), afterFirst)
+    const fresh = feedsToSeed(kept, '')
+    assert.equal(fresh.length, kept.length + ADDED_FEEDS.length)
+  }
   const { buildRound } = await import('../lib/roundview')
   assert.equal(currentModel(), 'grok-4.3')
   assert.equal(readRound()?.cards.length, 1)

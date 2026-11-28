@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { ADDED_FEEDS, ADDED_FEEDS_VERSION, DEFAULT_ETHNICITY_PROMPT, DEFAULT_REFRESH_TIME, MAX_FEEDS, MODEL_IDS, QUEUE_CAP, ROUND_SIZE, SCORE_CAP } from './constants'
+import { ADDED_FEED_BATCHES, ADDED_FEEDS_VERSION, DEFAULT_ETHNICITY_PROMPT, DEFAULT_REFRESH_TIME, MAX_FEEDS, MODEL_IDS, QUEUE_CAP, ROUND_SIZE, SCORE_CAP } from './constants'
 import { db } from './db'
 import { dealQueue, sameEvent } from './deal'
 import { canonicalEthnicity } from './ethnicity'
@@ -48,16 +48,27 @@ export function currentFeeds(): Feed[] {
   }
 }
 
-// A saved list predates ADDED_FEEDS. Append them once per version, so a feed the admin
-// removes afterwards stays removed.
-function seedAddedFeeds(feeds: Feed[]) {
-  if (metaValue('feeds_seeded') === ADDED_FEEDS_VERSION) return feeds
+// Append each batch of added feeds the saved list has not been seeded with yet. A batch is
+// seeded once, so a feed the admin removes afterwards stays removed.
+export function feedsToSeed(feeds: Feed[], seeded: string) {
   const have = new Set(feeds.map((feed) => feed.url))
   const next = [...feeds]
-  for (const [name, url] of ADDED_FEEDS) {
-    if (next.length >= MAX_FEEDS) break
-    if (!have.has(url)) next.push({ name, url, kind: 'rss' })
+  for (const [version, batch] of ADDED_FEED_BATCHES) {
+    if (seeded && version <= seeded) continue
+    for (const [name, url] of batch) {
+      if (next.length >= MAX_FEEDS) return next
+      if (have.has(url)) continue
+      have.add(url)
+      next.push({ name, url, kind: 'rss' })
+    }
   }
+  return next
+}
+
+function seedAddedFeeds(feeds: Feed[]) {
+  const seeded = metaValue('feeds_seeded')
+  if (seeded === ADDED_FEEDS_VERSION) return feeds
+  const next = feedsToSeed(feeds, seeded)
   const row = settingsRow()
   writeSettings(row.model, row.prompt, row.refresh_time, next)
   setMeta('feeds_seeded', ADDED_FEEDS_VERSION)
