@@ -111,7 +111,7 @@ export default async function SharePage({ params }: Props) {
           </p>
         </div>
       </main>
-      <BootScripts src="/sound.js?v=9,/share-link.js?v=1" />
+      <BootScripts src="/sound.js?v=10,/share-link.js?v=1" />
     </div>
   )
 }

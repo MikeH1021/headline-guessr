@@ -217,7 +217,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
           <p className="next-round" data-at={round.nextRoundIso}>Next round <time></time></p>
         </div>
       </main>
-      <BootScripts src="/sound.js?v=9,/results.js?v=5,/results-fx.js?v=2,/share-link.js?v=1" />
+      <BootScripts src="/sound.js?v=10,/results.js?v=5,/results-fx.js?v=2,/share-link.js?v=1" />
     </div>
   )
 }

@@ -132,7 +132,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <p className="colophon">Kept on this browser.</p>
           </div>
         </div>
-        <BootScripts src="/rum.js,/desk.js?v=5,/fx.js?v=3,/home-fx.js?v=5" />
+        <BootScripts src="/rum.js,/desk.js?v=5,/fx.js?v=4,/home-fx.js?v=5" />
       </body>
     </html>
   )
