@@ -791,6 +791,25 @@
         scoreRound();
     }
 
+    // The cosmetic round tally (play-juice.js) may hold the stamp back briefly.
+    // It is capped here so scoring never waits on it for long.
+    function afterTally(fn) {
+        var fired = false;
+        function go() {
+            if (fired) return;
+            fired = true;
+            fn();
+        }
+        window.setTimeout(go, 1300);
+        try {
+            if (window.HGJuice && HGJuice.afterTally) {
+                HGJuice.afterTally(go);
+                return;
+            }
+        } catch (err) {}
+        go();
+    }
+
     function scoreRound() {
         fetch(form.action, {
             method: 'POST',
@@ -800,6 +819,8 @@
         }).then(function (response) {
             if (!response.ok) throw new Error('score failed');
             return response.text();
+        }).then(function (html) {
+            return new Promise(function (resolve) { afterTally(function () { resolve(html); }); });
         }).then(function (html) {
             var doc = new DOMParser().parseFromString(html, 'text/html');
             var titleNode = doc.querySelector('.rank-title');
@@ -828,6 +849,7 @@
                 stamp.insertBefore(scraps, stamp.firstChild);
             }
             if (window.HGFX && stamp) HGFX.finale({ stamp: stamp, score: correctCount, total: total, tier: tier });
+            emit('finale', { stamp: stamp, count: correctCount, total: total, tier: tier });
             try { sessionStorage.setItem('hg-stung', '1'); } catch (err) {}
             window.setTimeout(function () {
                 window.location.href = '/results';
