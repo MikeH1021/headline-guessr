@@ -3,17 +3,20 @@ import { ETHNICITIES } from '@/lib/constants'
 import { HeadlineError } from '@/lib/errors'
 import { buildRound, liveRound, playableDay, resultForDay, roundContext } from '@/lib/roundview'
 import { currentSession } from '@/lib/session'
+import { readShare } from '@/lib/share'
 import { readArchive, saveSession } from '@/lib/store'
 import { articleHref, isBanner } from '@/lib/text'
 
 export const metadata = { title: 'Play — Headline Guessr' }
 
-export default async function GamePage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
+export default async function GamePage({ searchParams }: { searchParams: Promise<{ day?: string; vs?: string }> }) {
   const params = await searchParams
   const day = playableDay(params.day)
   const { id, data } = await currentSession()
   const saved = day ? readArchive(day) : liveRound()
   const round = roundContext(saved)
+  const challenge = params.vs ? readShare(params.vs) : null
+  let rival: { id: string; score: number } | null = null
   let error = ''
   let priorScore: number | null = null
   let cards: { source: string; headline: string; answer: string }[] = []
@@ -35,6 +38,11 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
     data.playDay = saved?.refreshedOn || day
     saveSession(id, data)
     cards = dealt.map((card) => ({ source: card.source, headline: card.headline, answer: card.ethnicity }))
+    // Only chase a friend's score on the same round they played.
+    if (challenge && playKey && challenge.day === playKey && challenge.total === dealt.length) {
+      rival = { id: challenge.id, score: challenge.score }
+      priorScore = challenge.score >= 1 ? challenge.score : null
+    }
   } catch (err) {
     error = err instanceof HeadlineError ? err.message : 'Today’s round is not ready yet.'
   }
@@ -57,7 +65,9 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
               <p className="instructions">Guess the ethnicity of the perpetrator. <span className="keys">Keys 1–5, then Enter.</span></p>
               {priorScore != null && priorScore >= 1 && (
                 <p className="chase" id="chase" aria-live="polite">
-                  {priorScore === cards.length ? 'Hold the sweep' : `Beat ${priorScore}`}
+                  {rival
+                    ? (priorScore === cards.length ? 'Match their sweep' : `Beat their ${priorScore}`)
+                    : (priorScore === cards.length ? 'Hold the sweep' : `Beat ${priorScore}`)}
                 </p>
               )}
               <div className="progress">
@@ -76,6 +86,8 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
                 autoComplete="off"
                 tabIndex={-1}
                 data-prior={priorScore == null ? undefined : String(priorScore)}
+                data-vs={rival ? rival.id : undefined}
+                data-vs-score={rival ? String(rival.score) : undefined}
               >
                 <div className="stage" id="stage">
                   {cards.map((card, index) => (

@@ -7,6 +7,7 @@ import './globals.css'
 import './play-fx.css'
 import './results-fx.css'
 import './home-fx.css'
+import './share-link.css'
 
 const sans = Outfit({ subsets: ['latin'], display: 'swap', variable: '--font-sans' })
 const serif = Newsreader({
@@ -57,6 +58,7 @@ function bodyClass(path: string) {
   if (path.startsWith('/game')) return 'page-game'
   if (path.startsWith('/results') || path.startsWith('/hint')) return 'page-results'
   if (path.startsWith('/admin')) return 'page-admin'
+  if (path.startsWith('/s/')) return 'page-share'
   return 'page-home'
 }
 

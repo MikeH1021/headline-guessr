@@ -32,7 +32,7 @@
             bestRun ? bestRun.textContent.trim() : '',
             title ? title.textContent.trim() : '',
             streak && !streak.hidden ? streak.textContent.trim() : '',
-            'headlineguessr.com',
+            window.HGShareUrl || 'headlineguessr.com',
         ].filter(Boolean).join('\n');
         return text;
     }

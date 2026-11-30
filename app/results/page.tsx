@@ -100,6 +100,11 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
                 )
               })}
             </div>
+            <button type="button" className="share-link" id="share-link" data-day={day || result.roundDay || ''} hidden>
+              <span className="share-link-icon" aria-hidden="true">⚔️</span>
+              <span className="share-link-text">Challenge friends</span>
+              <span className="share-link-sub">Share a link · no spoilers</span>
+            </button>
             <div className="share-actions">
               <button type="button" className="share-card" id="share-card" aria-haspopup="dialog">
                 <span className="share-card-icon" aria-hidden="true"></span>Share card
@@ -212,7 +217,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
           <p className="next-round" data-at={round.nextRoundIso}>Next round <time></time></p>
         </div>
       </main>
-      <BootScripts src="/sound.js?v=9,/results.js?v=4,/results-fx.js?v=2" />
+      <BootScripts src="/sound.js?v=9,/results.js?v=5,/results-fx.js?v=2,/share-link.js?v=1" />
     </div>
   )
 }

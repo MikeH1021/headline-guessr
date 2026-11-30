@@ -286,6 +286,18 @@ function migrate(database: Database.Database) {
       headline_key TEXT PRIMARY KEY,
       url TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS shares (
+      id TEXT PRIMARY KEY,
+      owner TEXT NOT NULL,
+      day TEXT NOT NULL,
+      score INTEGER NOT NULL,
+      total INTEGER NOT NULL,
+      marks TEXT NOT NULL,
+      pace_ms INTEGER NOT NULL DEFAULT 0,
+      streak INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS shares_owner ON shares (owner, day);
     CREATE TABLE IF NOT EXISTS oauth (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       access_token TEXT NOT NULL DEFAULT '',

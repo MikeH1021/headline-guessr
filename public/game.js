@@ -11,6 +11,8 @@
     var run = 0;
     var bestRun = 0;
     var prior = null;
+    // A friend's shared score being challenged (from /s/<id>): chase their score instead of your own.
+    var rival = null;
     var chaseNode = null;
     var chaseNoted = false;
     var chaseSlipped = false;
@@ -255,6 +257,10 @@
 
     function readPrior() {
         if (!form) return;
+        if (form.hasAttribute('data-vs')) {
+            var them = Number(form.getAttribute('data-vs-score'));
+            if (them >= 0 && them <= total) rival = { id: form.getAttribute('data-vs'), score: them };
+        }
         if (form.hasAttribute('data-prior')) {
             var score = Number(form.getAttribute('data-prior'));
             if (score >= 1 && score <= total) prior = score;
@@ -306,7 +312,9 @@
             markSlip();
             return;
         }
-        var label = swept ? 'Sweep held' : (beaten ? 'New best' : (closing ? 'One away' : (holding ? 'Hold the sweep' : 'Beat ' + prior)));
+        var label = rival
+            ? (swept ? 'Matched their sweep' : (beaten ? 'Ahead of them' : (closing ? 'One away' : (holding ? 'Match their sweep' : 'Beat their ' + prior))))
+            : (swept ? 'Sweep held' : (beaten ? 'New best' : (closing ? 'One away' : (holding ? 'Hold the sweep' : 'Beat ' + prior))));
         if (chaseNode.textContent !== label) {
             chaseNode.hidden = false;
             chaseNode.textContent = label;
@@ -357,6 +365,10 @@
 
     function storeChase() {
         try {
+            if (rival) {
+                sessionStorage.setItem('hg-vs', JSON.stringify({ day: roundDay, id: rival.id, them: rival.score, you: correctCount, total: total }));
+                return;
+            }
             if (prior == null) return;
             var held = prior === total && correctCount === total;
             var beat = held || correctCount > prior;

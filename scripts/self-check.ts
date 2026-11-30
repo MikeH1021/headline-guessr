@@ -766,6 +766,7 @@ async function checkImport() {
     },
   })
   assert.equal((await session.beginSignIn()).ok, true)
+  database.prepare('UPDATE oauth SET last_poll_at = 0 WHERE id = 1').run()
   const polling = session.pollPending()
   await pollHit
   assert.equal(await session.cancelSignIn(), 'Sign-in cancelled.')
@@ -842,6 +843,30 @@ async function checkImport() {
   const keptDevice = database.prepare('SELECT device_code FROM oauth WHERE id = 1').get() as { device_code: string }
   assert.equal(keptDevice.device_code, 'device-keep')
   session.setOauthTransport(null)
+
+  // Share links carry the right/wrong pattern only, and sharing the same result again reuses the link.
+  const { createShare, readShare, validShareId } = await import('../lib/share')
+  const shared = {
+    score: 2,
+    percentile: 50,
+    ordinal: '50th',
+    plays: 1,
+    counts: [],
+    userAnswers: ['White', 'Black', 'Asian'],
+    answers: ['White', 'Hispanic', 'Asian'],
+    roundKey: '2026-11-30:3',
+    roundDay: '2026-11-30',
+  }
+  const shareId = createShare('owner-1', shared, { paceMs: 21_400, streak: 4 })
+  assert.ok(shareId && validShareId(shareId))
+  assert.equal(createShare('owner-1', shared), shareId)
+  assert.notEqual(createShare('owner-2', shared), shareId)
+  const readBack = readShare(shareId!)
+  assert.deepEqual(readBack, { id: shareId, day: '2026-11-30', score: 2, total: 3, marks: [true, false, true], paceMs: 21_400, streak: 4 })
+  assert.equal(JSON.stringify(readBack).includes('Hispanic'), false)
+  assert.equal(readShare('nope'), null)
+  assert.equal(readShare('../../etc'), null)
+  assert.equal(createShare('owner-1', { ...shared, answers: undefined }), null)
 
   database.close()
   fs.rmSync(legacy, { recursive: true, force: true })
