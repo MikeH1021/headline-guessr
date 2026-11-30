@@ -534,3 +534,492 @@ body.pfx-final .pfx-vignette { opacity: 1; }
     65% { opacity: 1; transform: translate(-50%, -190%) scale(1); }
     100% { opacity: 0; transform: translate(-50%, -260%) scale(0.96); }
 }
+
+/* ==========================================================================
+   Pass two (play-juice.js): multiplier reel, ambient backdrop, speed ring,
+   flair chips, milestone banners, idle nudge, magnetic answers, round tally.
+   All cosmetic; reduced motion keeps every state visible without movement.
+   ========================================================================== */
+
+/* Multiplier reel: the digit rolls like a slot machine and lands. */
+.pfx-reel {
+    display: inline-block;
+    height: 1em;
+    overflow: hidden;
+    vertical-align: top;
+    line-height: 1;
+}
+
+.pfx-reel-strip {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(calc(var(--n) * -1em));
+    animation: pj-reel 0.52s cubic-bezier(0.25, 1.35, 0.45, 1) both;
+}
+
+.pfx-reel-strip span { display: block; height: 1em; }
+
+/* The max-run gradient text cannot paint through the moving strip; use its hot end. */
+.pfx-meter.is-max .pfx-reel-strip span { color: #ff5a26; }
+
+@keyframes pj-reel {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(var(--n) * -1em)); }
+}
+
+/* Ambient backdrop: soft colour fields drifting behind the page. Cool at rest,
+   warming toward amber and flame as the run builds. */
+.pj-ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.pj-blob {
+    position: absolute;
+    width: 110vmax;
+    height: 110vmax;
+    border-radius: 50%;
+    opacity: 0.5;
+    will-change: transform;
+    transition: opacity 1.2s ease;
+}
+
+.pj-blob-a {
+    left: -55vmax;
+    top: -50vmax;
+    background: radial-gradient(closest-side, rgba(90, 140, 220, 0.16), transparent);
+    animation: pj-drift-a 26s ease-in-out infinite alternate;
+}
+
+.pj-blob-b {
+    right: -60vmax;
+    bottom: -60vmax;
+    background: radial-gradient(closest-side, rgba(60, 170, 120, 0.13), transparent);
+    animation: pj-drift-b 31s ease-in-out infinite alternate;
+}
+
+.pj-blob-hot {
+    left: -5vmax;
+    bottom: -70vmax;
+    background: radial-gradient(closest-side, rgba(255, 120, 40, 0.3), rgba(255, 180, 60, 0.12) 55%, transparent);
+    opacity: 0;
+    animation: pj-drift-hot 17s ease-in-out infinite alternate;
+}
+
+body[data-pfx-heat="1"] .pj-blob-hot { opacity: 0.25; }
+body[data-pfx-heat="2"] .pj-blob-hot { opacity: 0.45; }
+body[data-pfx-heat="3"] .pj-blob-hot { opacity: 0.65; }
+body[data-pfx-heat="4"] .pj-blob-hot { opacity: 0.8; }
+body[data-pfx-heat="5"] .pj-blob-hot { opacity: 1; }
+body[data-pfx-heat="3"] .pj-blob-a,
+body[data-pfx-heat="4"] .pj-blob-a,
+body[data-pfx-heat="5"] .pj-blob-a { opacity: 0.15; }
+
+@keyframes pj-drift-a {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(22vmax, 16vmax, 0) scale(1.12); }
+}
+
+@keyframes pj-drift-b {
+    from { transform: translate3d(0, 0, 0) scale(1.05); }
+    to { transform: translate3d(-20vmax, -14vmax, 0) scale(0.95); }
+}
+
+@keyframes pj-drift-hot {
+    from { transform: translate3d(-8vmax, 0, 0) scale(1); }
+    to { transform: translate3d(10vmax, -6vmax, 0) scale(1.1); }
+}
+
+/* Speed ring around the folio: gold while a Lightning answer is still on,
+   green through the Quick window, then it runs out and goes quiet. */
+.folio { position: relative; }
+
+.pj-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2.15em;
+    height: 2.15em;
+    margin: -1.075em 0 0 -1.075em;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    transform: rotate(-90deg);
+}
+
+.pj-ring.is-running { opacity: 1; transition: opacity 0.3s ease; }
+.card.is-revealed .pj-ring, .pj-ring.is-stopped { opacity: 0; transition: opacity 0.25s ease; }
+
+.pj-ring circle {
+    fill: none;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+
+.pj-ring-track { stroke: color-mix(in srgb, var(--ink) 9%, transparent); }
+
+.pj-ring-arc {
+    stroke: #e0a417;
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 0;
+}
+
+.pj-ring.is-running .pj-ring-arc {
+    animation:
+        pj-ring-drain var(--pj-span, 6s) linear var(--pj-delay, 0ms) forwards,
+        pj-ring-tone var(--pj-span, 6s) steps(1, end) var(--pj-delay, 0ms) forwards;
+}
+
+.pj-ring.is-stopped .pj-ring-arc { animation-play-state: paused; }
+
+@keyframes pj-ring-drain {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: 100; }
+}
+
+@keyframes pj-ring-tone {
+    0% { stroke: #e0a417; }
+    50% { stroke: var(--yes); }
+    100% { stroke: transparent; }
+}
+
+/* Flair chips: Lightning, Quick, Comeback, Clutch. They pop under the card's
+   bottom-left edge, opposite the streak badge. */
+.pj-flairs {
+    position: absolute;
+    left: 14px;
+    bottom: -15px;
+    z-index: 4;
+    display: flex;
+    gap: 6px;
+    max-width: calc(100% - 140px);
+    pointer-events: none;
+}
+
+.pj-flair {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0.2rem 0.62rem 0.22rem 0.24rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--sans);
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    animation: pj-flair-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) calc(0.26s + var(--pj-d, 0ms)) both;
+}
+
+.pj-flair-icon {
+    display: grid;
+    place-items: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    letter-spacing: 0;
+    background: color-mix(in srgb, var(--paper) 18%, transparent);
+}
+
+.pj-flair.is-fast { background: linear-gradient(135deg, #ffd23f, #f29c12); color: #1c1915; }
+.pj-flair.is-fast .pj-flair-icon { background: rgba(255, 255, 255, 0.55); }
+.pj-flair.is-quick .pj-flair-icon { background: var(--yes); color: var(--yes-ink); }
+.pj-flair.is-comeback { background: var(--yes); color: var(--yes-ink); }
+.pj-flair.is-comeback .pj-flair-icon { background: rgba(255, 255, 255, 0.22); }
+.pj-flair.is-clutch {
+    background: linear-gradient(120deg, #1c1915 0 40%, #4a3a12 50%, #1c1915 60%) 0 0 / 260% 100%;
+    color: #f7d36a;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(242, 182, 50, 0.6);
+    animation:
+        pj-flair-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) calc(0.26s + var(--pj-d, 0ms)) both,
+        pj-flair-gleam 1.6s ease-in-out calc(0.8s + var(--pj-d, 0ms)) infinite;
+}
+.pj-flair.is-clutch .pj-flair-icon { background: #f2b632; color: #1c1915; }
+
+.pj-flair.is-fast .pj-flair-icon { animation: pj-zap 0.5s ease calc(0.5s + var(--pj-d, 0ms)) 2; }
+
+@keyframes pj-flair-in {
+    0% { opacity: 0; transform: translateY(10px) scale(0.4) rotate(-8deg); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes pj-flair-gleam {
+    from { background-position: 100% 0; }
+    to { background-position: -60% 0; }
+}
+
+@keyframes pj-zap {
+    0%, 100% { transform: none; }
+    30% { transform: scale(1.3) rotate(-12deg); }
+    60% { transform: scale(0.95) rotate(6deg); }
+}
+
+/* Milestone banner: a full-width band sweeps across at 3, 5, 7 and 9 in a row. */
+.pj-banner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 34%;
+    z-index: 8;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    overflow: hidden;
+    padding: 18px 0;
+}
+
+.pj-banner-band {
+    --c1: #1f6b3a;
+    --c2: #3fbf6f;
+    position: relative;
+    width: 100%;
+    padding: 14px 16px 15px;
+    overflow: hidden;
+    background: linear-gradient(100deg, var(--c1), var(--c2) 55%, var(--c1));
+    color: #fff;
+    text-align: center;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+    transform: skewY(-4deg) translateX(-105%);
+    animation: pj-band 1.25s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+
+.pj-banner.is-l2 .pj-banner-band { --c1: #d9531a; --c2: #f2a632; }
+.pj-banner.is-l3 .pj-banner-band { --c1: #b8231f; --c2: #f06a1f; }
+.pj-banner.is-l4 .pj-banner-band { --c1: #5a2fb8; --c2: #d63f9a; }
+.pj-banner.is-sweep .pj-banner-band { --c1: #b8860b; --c2: #ffd75a; color: #1c1915; }
+
+.pj-banner-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transform: skewY(4deg);
+    animation: pj-band-text 1.25s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+
+.pj-banner-num {
+    font-family: var(--serif);
+    font-size: clamp(1.9rem, 8vw, 2.8rem);
+    font-style: italic;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+}
+
+.pj-banner-title {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    opacity: 0.92;
+}
+
+.pj-banner-shine {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.55) 48%, transparent 60%);
+    transform: translateX(-100%);
+    animation: pj-shine 0.7s ease-out 0.32s forwards;
+}
+
+@keyframes pj-band {
+    0% { transform: skewY(-4deg) translateX(-105%); }
+    24% { transform: skewY(-4deg) translateX(0); }
+    76% { transform: skewY(-4deg) translateX(0); }
+    100% { transform: skewY(-4deg) translateX(105%); }
+}
+
+@keyframes pj-band-text {
+    0%, 12% { transform: skewY(4deg) translateX(-40%); opacity: 0; }
+    30% { transform: skewY(4deg) translateX(0) scale(1.06); opacity: 1; }
+    40% { transform: skewY(4deg) scale(1); }
+    78% { transform: skewY(4deg) translateX(0); opacity: 1; }
+    100% { transform: skewY(4deg) translateX(30%); opacity: 0; }
+}
+
+@keyframes pj-shine { to { transform: translateX(100%); } }
+
+/* Idle nudge: after a few quiet seconds, a light wave runs down the answers. */
+.choices.pj-idle .choice { animation: pj-idle 3.6s ease-in-out 0s infinite; }
+.choices.pj-idle .choice:nth-child(2) { animation-delay: 0.09s; }
+.choices.pj-idle .choice:nth-child(3) { animation-delay: 0.18s; }
+.choices.pj-idle .choice:nth-child(4) { animation-delay: 0.27s; }
+.choices.pj-idle .choice:nth-child(5) { animation-delay: 0.36s; }
+
+@keyframes pj-idle {
+    0%, 22%, 100% { translate: 0 0; border-color: var(--line); }
+    8% { translate: 5px 0; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+}
+
+/* Desktop: answers lean toward the pointer, and a sheen crosses on hover. */
+.pj-sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.pj-sheen::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 60%;
+    background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--paper-2) 75%, transparent) 50%, transparent);
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .card.is-active:not(.is-revealed) .choice {
+        translate: var(--pj-tx, 0) var(--pj-ty, 0);
+        transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease, box-shadow 0.12s ease, scale 0.42s cubic-bezier(0.3, 1.9, 0.45, 1), translate 0.18s cubic-bezier(0.2, 1, 0.3, 1);
+    }
+    .card.is-active:not(.is-revealed) .choice:hover .pj-sheen::after {
+        opacity: 1;
+        animation: pj-sheen 0.62s ease-out forwards;
+    }
+}
+
+@keyframes pj-sheen {
+    from { transform: translateX(-120%) skewX(-18deg); }
+    to { transform: translateX(260%) skewX(-18deg); }
+}
+
+/* Round tally: before the rank stamp lands, the pips are counted up one by
+   one with a coin tick for each right answer. Tap or any key skips it. */
+.card.pj-tallying .story,
+.card.pj-tallying .choices {
+    opacity: 0.4;
+    transition: opacity 0.3s ease;
+}
+
+.pj-tally {
+    position: fixed;
+    left: 50%;
+    top: 42%;
+    z-index: 5;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 18px 30px 20px;
+    border-radius: 22px;
+    background: var(--paper-2);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--line);
+    color: var(--ink);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    animation: pj-tally-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.pj-tally-num {
+    display: inline-block;
+    min-width: 1.2ch;
+    font-family: var(--serif);
+    font-size: 4.2rem;
+    font-style: italic;
+    font-weight: 800;
+    line-height: 0.9;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--yes);
+}
+
+.pj-tally-num.is-tick { animation: pj-tick 0.22s cubic-bezier(0.2, 1.8, 0.4, 1); }
+
+.pj-tally-of {
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.pj-tally.is-landed { animation: pj-tally-land 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.pj-tally.is-out { opacity: 0; transition: opacity 0.2s ease; }
+
+.progress .pip.is-right.pj-count { animation: pj-coin 0.34s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.progress .pip.is-wrong.pj-count-no { animation: pfx-pip-drop 0.3s ease; }
+
+@keyframes pj-tally-in {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+    35% { opacity: 1; }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes pj-tally-land {
+    0% { transform: translate(-50%, -50%) scale(1); }
+    45% { transform: translate(-50%, -50%) scale(1.12); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes pj-tick {
+    0% { transform: scale(1.35) translateY(-4px); }
+    100% { transform: none; }
+}
+
+@keyframes pj-coin {
+    0% { scale: 1; }
+    40% { scale: 1.45; }
+    100% { scale: 1; }
+}
+
+/* The white flash that hands off from the tally to the rank stamp. */
+.pj-whiteout {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    background: #fffdf8;
+    pointer-events: none;
+    opacity: 0;
+    animation: pj-whiteout 0.5s ease-out forwards;
+}
+
+@keyframes pj-whiteout {
+    0% { opacity: 0.92; }
+    100% { opacity: 0; }
+}
+
+@keyframes pj-whiteout-dark {
+    0% { opacity: 0.6; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-color-scheme: dark) {
+    .pj-blob { opacity: 0.7; }
+    .pj-blob-a { background: radial-gradient(closest-side, rgba(90, 130, 230, 0.14), transparent); }
+    .pj-blob-b { background: radial-gradient(closest-side, rgba(70, 190, 140, 0.1), transparent); }
+    .pj-blob-hot { background: radial-gradient(closest-side, rgba(255, 110, 30, 0.22), rgba(255, 170, 50, 0.08) 55%, transparent); }
+    .pj-ring-arc { stroke: #f2b632; }
+    .pj-flair { background: #f3efe6; color: #1c1915; }
+    .pj-flair-icon { background: rgba(0, 0, 0, 0.1); }
+    .pj-flair.is-quick .pj-flair-icon { background: var(--good); color: #fffdf8; }
+    .pj-flair.is-comeback { background: var(--good); color: #0f1a12; }
+    .pj-tally-num { color: var(--good); }
+    .pj-whiteout { background: #fff; animation-name: pj-whiteout-dark; }
+}
+
+@media (max-width: 640px) {
+    .pj-flairs { left: 10px; max-width: calc(100% - 118px); }
+    .pj-flair { font-size: 0.62rem; letter-spacing: 0.07em; padding-right: 0.5rem; }
+    .pj-flair-icon { width: 1.25rem; height: 1.25rem; font-size: 0.72rem; }
+    .pj-tally-num { font-size: 3.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pj-ambient, .pj-ring, .pj-sheen, .pj-banner, .pj-tally, .pj-whiteout { display: none !important; }
+    .choices.pj-idle .choice { translate: none; }
+}

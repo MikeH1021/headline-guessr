@@ -268,6 +268,9 @@
     function achievement(info) {
         if (!info.correct || info.sweeping) return;
         if (info.back) return toast('↩', 'Back in', 'Streak restarted', 'good');
+        // play-juice.js shows a full-width banner for these milestones instead.
+        var bannered = window.HGJuice && window.HGJuice.banners;
+        if (bannered && (info.run === 3 || info.run === 5 || info.run === 7 || info.run === 9)) return;
         if (info.run === 3) return toast('🎩', 'Hat trick', '3 straight');
         if (info.run === 5) return toast('🔥', 'On fire', '5 straight');
         if (info.run === 7) return toast('⚡', 'Unstoppable', '7 straight');

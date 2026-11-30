@@ -244,6 +244,48 @@
         knock(audio, now + 0.11, 0.07, 0.1, 70);
     }
 
+    // Bonus flair: a bright two-note zing. "fast" is higher and quicker.
+    function zing(kind) {
+        if (muted()) return;
+        var audio = resume();
+        if (!audio || audio.state !== 'running') return;
+        var now = audio.currentTime + 0.3;
+        var base = kind === 'fast' ? 1568 : (kind === 'clutch' ? 1046 : 1318);
+        voice(audio, now, base, 0.07, 'square', 0.018);
+        voice(audio, now + 0.055, base * 1.5, 0.16, 'triangle', 0.04);
+        if (kind === 'fast') voice(audio, now + 0.03, base * 2, 0.22, 'sine', 0.018, base * 3);
+    }
+
+    // Streak milestone banner: a whoosh with a rising stab that climbs per tier.
+    function milestone(level) {
+        if (muted()) return;
+        var audio = resume();
+        if (!audio || audio.state !== 'running') return;
+        var now = audio.currentTime + 0.18;
+        var tier = Math.max(1, Math.min(4, level | 0));
+        knock(audio, now, 0.32, 0.05 + tier * 0.012, 900 + tier * 500);
+        voice(audio, now, 220, 0.34, 'sawtooth', 0.016 + tier * 0.004, 440 * tier);
+        var root = [392, 440, 523, 587][tier - 1];
+        var notes = [1, 5 / 4, 3 / 2, 2];
+        for (var i = 0; i < 2 + tier; i++) {
+            var freq = root * notes[i % 4] * Math.pow(2, Math.floor(i / 4));
+            voice(audio, now + 0.16 + i * 0.05, freq, 0.2, 'triangle', 0.04);
+        }
+        chord(audio, now + 0.18 + (2 + tier) * 0.05, [root * 2, root * 2.5, root * 3], 0.38, 'sine', 0.022);
+    }
+
+    // Round tally: a coin tick per right answer, climbing the scale.
+    function coin(step) {
+        if (muted()) return;
+        var audio = resume();
+        if (!audio || audio.state !== 'running') return;
+        var now = audio.currentTime;
+        var freq = 988 * Math.pow(2, Math.min(step | 0, 12) / 12);
+        voice(audio, now, freq, 0.05, 'square', 0.02);
+        voice(audio, now + 0.045, freq * 1.335, 0.16, 'triangle', 0.045);
+        knock(audio, now, 0.02, 0.05, 4200);
+    }
+
     function playTier(audio, tier) {
         var now = audio.currentTime + 0.02;
         if (tier === 'liberal') {
@@ -360,6 +402,9 @@
         best: best,
         wrong: wrong,
         snap: snap,
+        zing: zing,
+        milestone: milestone,
+        coin: coin,
         finish: finish,
         mountToggle: mountToggle,
     };

@@ -74,12 +74,36 @@
         meter.classList.toggle('is-max', run >= SEGMENTS);
         meter.classList.toggle('is-live', run >= 1);
         mult.textContent = run >= 1 ? '×' + run : '';
+        if (mode === 'up' && run >= 2 && !reduce) reel(run);
         if (mode === 'up' && lit >= 1) {
             restart(segs[lit - 1], 'is-new');
             restart(mult, 'is-bump');
             if (run > SEGMENTS) restart(meter, 'is-surge');
         }
         shownRun = run;
+    }
+
+    // Slot-machine roll on the multiplier: the digit spins through a few numbers
+    // and lands on the new run. The plain text stays in the label for readers.
+    function reel(run) {
+        var from = Math.max(1, run - 1);
+        var stops = [from];
+        for (var i = 0; i < 3; i += 1) stops.push((from + 3 + i * 4 + Math.floor(Math.random() * 3)) % 10);
+        stops.push(run);
+        mult.textContent = '';
+        mult.appendChild(document.createTextNode('×'));
+        var win = document.createElement('span');
+        win.className = 'pfx-reel';
+        var strip = document.createElement('span');
+        strip.className = 'pfx-reel-strip';
+        stops.forEach(function (value) {
+            var cell = document.createElement('span');
+            cell.textContent = String(value);
+            strip.appendChild(cell);
+        });
+        strip.style.setProperty('--n', String(stops.length - 1));
+        win.appendChild(strip);
+        mult.appendChild(win);
     }
 
     function shatterMeter(from) {
