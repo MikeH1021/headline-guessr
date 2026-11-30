@@ -302,9 +302,13 @@ export const MODEL_IDS = new Set<string>(GROK_MODELS.map((model) => model.id))
 export const ROUND_SIZE = 10
 // A round deals up to ROUND_SIZE cards. It goes live with as few as MIN_ROUND_SIZE.
 export const MIN_ROUND_SIZE = 1
-export const QUEUE_TARGET = 30
-// Feeds only hold their latest stories, so the queue is topped up through the day, not just once.
+// Searching stops once the queue holds QUEUE_TARGET confirmed headlines (token conservation).
+export const QUEUE_TARGET = 20
+// Feeds only hold their latest stories, so the queue is topped up through the day, not just once:
+// every SWEEP_EVERY_HOURS while the queue is short of a full round, then only every
+// SWEEP_SLOW_HOURS until it reaches QUEUE_TARGET, and not at all after that.
 export const SWEEP_EVERY_HOURS = 3
+export const SWEEP_SLOW_HOURS = 8
 export const CANDIDATE_SIZE = 24
 export const PER_FEED = 16
 export const QUEUE_TAKE = 40

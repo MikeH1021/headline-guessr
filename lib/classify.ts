@@ -15,13 +15,13 @@ import {
   ROUND_SIZE,
   SCREEN_BATCH,
   SHORT_REOPEN,
-  SWEEP_EVERY_HOURS,
 } from './constants'
 import { interleave, sameEvent } from './deal'
 import { HeadlineError } from './errors'
 import { canonicalEthnicity } from './ethnicity'
 import type { Feed } from './feeds'
 import { publisherUrl } from './google-news'
+import { sweepEveryHours } from './pace'
 import { grok } from './grok'
 import { jobLog, jobSet, jobSnapshot, markRefreshFinished, markRefreshStarted } from './job'
 import { articleCopy, storiesFrom, storyCopy, takeUnseen, type GatheredStory } from './rss'
@@ -185,7 +185,8 @@ async function classifySpread(picked: PickedStory[], stopAt: number) {
       break
     }
     pass += 1
-    const slots = Math.min(ETHNICITY_CONCURRENCY, waiting.length)
+    const need = stopAt - readQueue().length
+    const slots = Math.max(1, Math.min(ETHNICITY_CONCURRENCY, waiting.length, need))
     jobLog(`Pass ${pass}. Reading ${slots} ${slots === 1 ? 'article' : 'articles'} at once.`)
     await Promise.all(Array.from({ length: slots }, () => readSlot(waiting, stopAt)))
   }
@@ -291,10 +292,15 @@ async function searchHeadlines(stopAt: number) {
     return
   }
   jobLog('Screening the new headlines for distinct crimes.')
-  for (let start = 0; start < fresh.length; start += SCREEN_BATCH) {
-    if (readQueue().length >= stopAt) break
-    const batch = fresh.slice(start, start + SCREEN_BATCH)
-    jobLog(`Screening headlines ${start + 1}–${start + batch.length}.`)
+  let start = 0
+  while (start < fresh.length) {
+    const need = stopAt - readQueue().length
+    if (need <= 0) break
+    // Screen fewer headlines at once when only a few more are needed.
+    const size = Math.min(SCREEN_BATCH, Math.max(8, need * 3))
+    const batch = fresh.slice(start, start + size)
+    start += batch.length
+    jobLog(`Screening headlines ${start - batch.length + 1}–${start}.`)
     const chosen = await screenStories(batch, prior, batch.length)
     const chosenKeys = new Set(chosen.map((story) => headlineKey(story.headline)))
     for (const story of batch) {
@@ -330,7 +336,7 @@ async function classifyDaily(deal: boolean, replace: boolean) {
   const stopAt = QUEUE_TARGET
   let searchError: unknown = null
   if (readQueue().length >= stopAt) {
-    jobLog(`The queue already has ${readQueue().length}, enough for more than one round.`)
+    jobLog(`The queue already has ${readQueue().length} (target ${stopAt}). Token conservation: no new search.`)
   } else {
     try {
       await searchHeadlines(stopAt)
@@ -418,9 +424,10 @@ export async function maybeDaily() {
 function maybeSweep(now: Date) {
   if (jobSnapshot().running) return
   if (!(process.env.XAI_API_KEY || '').trim()) return
-  if (readQueue().length >= QUEUE_TARGET) return
+  const every = sweepEveryHours(readQueue().length)
+  if (every == null) return
   const last = Number(metaValue('sweep_at')) || 0
-  if (now.getTime() - last < SWEEP_EVERY_HOURS * 60 * 60 * 1000) return
+  if (now.getTime() - last < every * 60 * 60 * 1000) return
   setMeta('sweep_at', String(now.getTime()))
   startRefresh('queue')
 }
