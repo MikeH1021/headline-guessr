@@ -1,0 +1,185 @@
+/* Cosmetic skins (meta-2). Picked in the Stats sheet, stored in hg-skin and set
+   on body[data-skin] before first paint. Skins only swap colour tokens, so every
+   page (including /game) restyles without touching its own CSS. Each skin keeps
+   its own light and dark values; Night desk is dark in both.
+   .px-swatch[data-skin] reuses the same tokens for the picker previews. */
+
+/* Classic, for the picker preview only (the page itself uses :root). */
+.px-swatch[data-skin="classic"] {
+    --paper: #f3efe6;
+    --ink: #1c1915;
+    --line: #e3dacb;
+    --accent: #c4321f;
+    --yes: #1f6b3a;
+    --no: #8d2f2a;
+}
+
+@media (prefers-color-scheme: dark) {
+    .px-swatch[data-skin="classic"] {
+        --paper: #141311;
+        --ink: #f6f1e8;
+        --line: #3a342c;
+        --accent: #ff6b57;
+        --yes: #2f8a4e;
+        --no: #b4443c;
+    }
+}
+
+/* ---- Night desk: deep blue newsroom after hours (dark in both schemes). ---- */
+body[data-skin="night"],
+.px-swatch[data-skin="night"] {
+    --paper: #0e1524;
+    --paper-2: #172036;
+    --ink: #eaf0fb;
+    --ink-soft: #a9b6cc;
+    --line: #2b3854;
+    --accent: #7cb0ff;
+    --on-accent: #0b1220;
+    --good: #8fd4a8;
+    --good-bg: #14302a;
+    --on-good: #eaf0fb;
+    --bad: #f3b4ab;
+    --bad-bg: #3a2230;
+    --on-bad: #eaf0fb;
+    --yes: #2f8a5a;
+    --yes-ink: #f2f7ff;
+    --no: #b84a4a;
+    --no-ink: #f2f7ff;
+    --tile: #222d47;
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+    --hx-card: #172036;
+    --hx-gold: #f2b632;
+    --hx-gold-2: #ffd66b;
+    --hx-glow: rgba(124, 176, 255, 0.22);
+    --px-ok: #7fd49c;
+    --px-ok-bg: #14302a;
+    --px-sheen: rgba(255, 255, 255, 0.12);
+    color-scheme: dark;
+}
+
+/* ---- Broadsheet: newsprint black and navy. ---- */
+body[data-skin="broadsheet"],
+.px-swatch[data-skin="broadsheet"] {
+    --paper: #eeece6;
+    --paper-2: #fbfaf7;
+    --ink: #121212;
+    --ink-soft: #4a4a4a;
+    --line: #d4d1c8;
+    --accent: #1f3f78;
+    --on-accent: #ffffff;
+    --tile: #e1ded6;
+    --yes: #1f5f3a;
+    --no: #7d2a26;
+    --hx-card: #fbfaf7;
+}
+
+@media (prefers-color-scheme: dark) {
+    body[data-skin="broadsheet"],
+    .px-swatch[data-skin="broadsheet"] {
+        --paper: #161616;
+        --paper-2: #202020;
+        --ink: #efede8;
+        --ink-soft: #b9b6ae;
+        --line: #383838;
+        --accent: #a8c2f2;
+        --on-accent: #111111;
+        --tile: #2a2a2a;
+        --yes: #2f7d52;
+        --no: #a8443c;
+        --hx-card: #202020;
+    }
+}
+
+/* ---- Neon tabloid: hot pink on midnight. ---- */
+body[data-skin="neon"],
+.px-swatch[data-skin="neon"] {
+    --paper: #fff0f7;
+    --paper-2: #ffffff;
+    --ink: #24092b;
+    --ink-soft: #5d3a63;
+    --line: #f0cde1;
+    --accent: #c90f66;
+    --on-accent: #ffffff;
+    --tile: #f6dbea;
+    --yes: #0f7f6a;
+    --yes-ink: #ffffff;
+    --no: #9b1f4f;
+    --no-ink: #ffffff;
+    --hx-card: #ffffff;
+    --hx-glow: rgba(255, 79, 168, 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+    body[data-skin="neon"],
+    .px-swatch[data-skin="neon"] {
+        --paper: #12081c;
+        --paper-2: #1d0f2b;
+        --ink: #fbefff;
+        --ink-soft: #d2b8dc;
+        --line: #3d2652;
+        --accent: #ff5cb0;
+        --on-accent: #12081c;
+        --tile: #2b1b3c;
+        --yes: #12a184;
+        --yes-ink: #08130f;
+        --no: #c2306c;
+        --no-ink: #fff4fa;
+        --good: #6fe3c7;
+        --good-bg: #0f2c28;
+        --bad: #ffb1d2;
+        --bad-bg: #3a1630;
+        --hx-card: #1d0f2b;
+        --hx-glow: rgba(255, 92, 176, 0.3);
+        --px-ok: #6fe3c7;
+        --px-ok-bg: #0f2c28;
+    }
+}
+
+/* ---- Gold edition: cream and bullion. ---- */
+body[data-skin="gold"],
+.px-swatch[data-skin="gold"] {
+    --paper: #f6eed8;
+    --paper-2: #fffaea;
+    --ink: #22190a;
+    --ink-soft: #594a2b;
+    --line: #e2d2a6;
+    --accent: #87560a;
+    --on-accent: #fffaea;
+    --tile: #ebdfbd;
+    --yes: #2b6b34;
+    --no: #8a3324;
+    --hx-card: #fffaea;
+    --hx-glow: rgba(242, 182, 50, 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+    body[data-skin="gold"],
+    .px-swatch[data-skin="gold"] {
+        --paper: #15110a;
+        --paper-2: #221b0f;
+        --ink: #faf1dc;
+        --ink-soft: #cfbd94;
+        --line: #403420;
+        --accent: #f2b632;
+        --on-accent: #1c1405;
+        --tile: #2e2617;
+        --yes: #3a8a4a;
+        --no: #b0473a;
+        --hx-card: #221b0f;
+        --hx-glow: rgba(242, 182, 50, 0.4);
+    }
+}
+
+/* Dark paper in a light-scheme browser: grain blends like the dark theme. */
+body[data-skin="night"]::before {
+    opacity: 0.16;
+    mix-blend-mode: overlay;
+}
+
+/* Gold edition: a faint gilt edge on the main cards. */
+body[data-skin="gold"] .score-block,
+body[data-skin="gold"] .hx-desk,
+body[data-skin="gold"] .px-board,
+body[data-skin="gold"] .px-recap {
+    border-color: color-mix(in srgb, var(--hx-gold) 55%, var(--line));
+}

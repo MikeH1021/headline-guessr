@@ -7,6 +7,7 @@ import './globals.css'
 import './play-fx.css'
 import './results-fx.css'
 import './home-fx.css'
+import './skins.css'
 import './share-link.css'
 
 const sans = Outfit({ subsets: ['latin'], display: 'swap', variable: '--font-sans' })
@@ -74,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* First page of a visit plays the full intro; later pages get a quick wipe. CSS hides the curtain on its own. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "try{var d=document.documentElement;if(sessionStorage.getItem('hg-intro'))d.classList.add('hg-quick');sessionStorage.setItem('hg-intro','1')}catch(e){}",
+            __html: "try{var d=document.documentElement;if(sessionStorage.getItem('hg-intro'))d.classList.add('hg-quick');sessionStorage.setItem('hg-intro','1')}catch(e){}try{var k=localStorage.getItem('hg-skin');if(k&&/^[a-z]{3,12}$/.test(k)&&k!=='classic')document.body.setAttribute('data-skin',k)}catch(e){}",
           }}
         />
         <div className="curtain" aria-hidden="true">
@@ -112,6 +113,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <p><strong id="stat-best">0</strong><span>Best</span></p>
                 <p><strong id="stat-sweeps">0</strong><span>Sweeps</span></p>
               </div>
+              <section className="px-weekbox" id="desk-week" aria-label="This week" hidden></section>
             </div>
             <section className="hx-badges" id="desk-badges" aria-labelledby="desk-badges-title" hidden>
               <div className="hx-badges-head">
@@ -121,6 +123,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <p className="hx-badges-next" id="desk-badges-next"></p>
               <ul className="hx-badge-grid" id="desk-badge-grid"></ul>
             </section>
+            <section className="px-skins" id="desk-skins" aria-labelledby="desk-skins-title" hidden></section>
             <div id="stats-more" hidden>
               <p className="most" id="stats-most"></p>
               <ol className="career-ranks" id="career-ranks"></ol>
@@ -129,7 +132,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <p className="colophon">Kept on this browser.</p>
           </div>
         </div>
-        <BootScripts src="/rum.js,/desk.js?v=5,/fx.js?v=3,/home-fx.js?v=3" />
+        <BootScripts src="/rum.js,/desk.js?v=5,/fx.js?v=3,/home-fx.js?v=4" />
       </body>
     </html>
   )
