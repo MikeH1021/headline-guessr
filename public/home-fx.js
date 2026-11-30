@@ -149,8 +149,8 @@
         var high = Math.max(2, Math.min(total, Math.ceil(total * 0.8)));
         var long = Math.max(2, Math.min(5, total - 1));
         var three = Math.min(3, total);
-        var pace = round5(total * 5.5);
-        var fast = round5(total * 3.5);
+        var pace = round5(total * 8);
+        var fast = round5(total * 5);
         var prevScore = prev && Number(prev.total) > 0 ? Number(prev.score) || 0 : -1;
         var easy = [
             ['play', '🗞️', 'Finish today’s round', function () { return true; }],
