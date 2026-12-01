@@ -1,11 +1,11 @@
 import { BootScripts } from '@/components/boot-scripts'
 import { ETHNICITIES } from '@/lib/constants'
 import { HeadlineError } from '@/lib/errors'
-import { buildRound, liveRound, playableDay, resultForDay, roundContext } from '@/lib/roundview'
+import { buildRound, liveRound, playableDay, resultForDay, roundContext, storiesFor } from '@/lib/roundview'
 import { currentSession } from '@/lib/session'
 import { readShare } from '@/lib/share'
 import { readArchive, saveSession } from '@/lib/store'
-import { articleHref, isBanner } from '@/lib/text'
+import { isBanner } from '@/lib/text'
 
 export const metadata = { title: 'Play — Headline Guessr' }
 
@@ -28,12 +28,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
       ? last.answers.length
       : last && Array.isArray(last.userAnswers) ? last.userAnswers.length : 0
     if (last && lastTotal === dealt.length && last.score >= 0 && last.score <= dealt.length) priorScore = last.score
-    data.stories = dealt.map((card) => {
-      const url = articleHref(card.url)
-      return url
-        ? { source: card.source, headline: card.headline, url }
-        : { source: card.source, headline: card.headline }
-    })
+    data.stories = storiesFor(dealt)
     data.correctAnswers = dealt.map((card) => card.ethnicity)
     data.playDay = saved?.refreshedOn || day
     saveSession(id, data)
@@ -89,6 +84,9 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
                 data-vs={rival ? rival.id : undefined}
                 data-vs-score={rival ? String(rival.score) : undefined}
               >
+                {/* Which round these answers are for, so scoring never depends on the last page this session loaded. */}
+                <input type="hidden" name="day" value={day} />
+                <input type="hidden" name="round" value={saved?.refreshedOn || day} />
                 <div className="stage" id="stage">
                   {cards.map((card, index) => (
                     <section
@@ -136,7 +134,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
       </main>
       {cards.length > 0 && (
         <>
-          <BootScripts src="/sound.js?v=10,/game.js?v=26,/play-fx.js?v=3,/play-juice.js?v=2" />
+          <BootScripts src="/sound.js?v=10,/game.js?v=27,/play-fx.js?v=3,/play-juice.js?v=2" />
         </>
       )}
     </div>

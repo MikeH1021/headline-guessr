@@ -5,6 +5,7 @@ import { ordinal, rankForScore } from './scoring'
 import { currentRefreshTime, publishQueuedRound, readArchive, readRound, roundStats, type StoredRound } from './store'
 import { localDateTimeISO, localISO, roundIsCurrent, roundLabel } from './time'
 import type { LastResult, SessionData } from './types'
+import { articleHref } from './text'
 
 export function nextRoundAt() {
   const [hour, minute] = currentRefreshTime().split(':').map((part) => Number(part))
@@ -114,6 +115,16 @@ export function refreshResult(session: SessionData): LastResult | null {
   const answers = result?.answers?.length ? result.answers : session.correctAnswers || []
   if (!result || !answers.length) return null
   return presentResult(result, answers.length)
+}
+
+// The story list a session keeps for the results page.
+export function storiesFor(cards: { source: string; headline: string; url?: string }[]) {
+  return cards.map((card) => {
+    const url = articleHref(card.url)
+    return url
+      ? { source: card.source, headline: card.headline, url }
+      : { source: card.source, headline: card.headline }
+  })
 }
 
 export function hintText(headline: string, correctAnswer: string) {

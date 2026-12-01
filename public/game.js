@@ -822,6 +822,8 @@
         go();
     }
 
+    var resultsHref = '/results';
+
     function scoreRound() {
         fetch(form.action, {
             method: 'POST',
@@ -830,6 +832,11 @@
             headers: { 'Accept': 'text/html' },
         }).then(function (response) {
             if (!response.ok) throw new Error('score failed');
+            // Follow wherever scoring sent us (an old round's results carry ?day=).
+            try {
+                var landed = new URL(response.url, window.location.href);
+                if (landed.origin === window.location.origin && landed.pathname === '/results') resultsHref = landed.pathname + landed.search;
+            } catch (err) {}
             return response.text();
         }).then(function (html) {
             return new Promise(function (resolve) { afterTally(function () { resolve(html); }); });
@@ -837,7 +844,7 @@
             var doc = new DOMParser().parseFromString(html, 'text/html');
             var titleNode = doc.querySelector('.rank-title');
             if (!titleNode) {
-                window.location.href = '/game';
+                window.location.href = window.location.pathname + window.location.search;
                 return;
             }
             var tier = titleNode.getAttribute('data-tier');
@@ -864,7 +871,7 @@
             emit('finale', { stamp: stamp, count: correctCount, total: total, tier: tier });
             try { sessionStorage.setItem('hg-stung', '1'); } catch (err) {}
             window.setTimeout(function () {
-                window.location.href = '/results';
+                window.location.href = resultsHref;
             }, wait);
         }).catch(function () {
             busy = false;
