@@ -20,7 +20,7 @@
         ['weekend', '☕', 'Weekend edition', 'Play a Saturday and Sunday', 'weekend', 1, 1],
         ['rebound', '📈', 'Rebound', 'Beat your last score by 3+', 'rebound', 1, 1],
         ['return', '↩️', 'Back on the beat', 'Come back after 3+ days off', 'returned', 1, 1],
-        ['quick', '⏱️', 'Quick draw', 'Finish a round in under a minute', 'quick', 1, 2],
+        ['quick', '⏱️', 'Quick draw', 'Finish a round in under 80 seconds', 'quick', 1, 2],
         ['rounds10', '📰', 'Regular', 'Play 10 rounds', 'rounds', 10, 1],
         ['streak7', '🔥', 'Week warrior', '7-day streak', 'streak', 7, 2],
         ['right50', '🎯', 'Sharp eye', '50 headlines right', 'right', 50, 1],
@@ -96,7 +96,7 @@
             s.right += score;
             if (swept) s.sweeps += 1;
             if (total > 1 && score === total - 1) s.close += 1;
-            if (Number(row.ms) > 0 && Number(row.ms) < 60000 && total >= 5) s.quick += 1;
+            if (Number(row.ms) > 0 && Number(row.ms) < 80000 && total >= 5) s.quick += 1;
             if (swept && prev && prev.swept && prev.key === shift(key, -1)) s.b2b += 1;
             if (new Date(key + 'T12:00:00').getDay() === 0 && days[shift(key, -1)]) s.weekend += 1;
             if (prev && score >= prev.score + 3) s.rebound += 1;
@@ -109,7 +109,10 @@
         keys.forEach(function (key) { s.meta += dayInfo(key, days).extra; });
         s.bonus = 0;
         Object.keys(meta.bonus).forEach(function (key) { s.bonus += Number(meta.bonus[key]) || 0; });
-        s.xp = s.rounds * 10 + s.right * 3 + s.sweeps * 20 + s.streak * 5 + s.meta + s.bonus;
+        s.spin = 0;
+        var spun = spinXp();
+        Object.keys(spun).forEach(function (key) { s.spin += Number(spun[key]) || 0; });
+        s.xp = s.rounds * 10 + s.right * 3 + s.sweeps * 20 + s.streak * 5 + s.meta + s.bonus + s.spin;
         return s;
     }
 
@@ -149,8 +152,8 @@
         var high = Math.max(2, Math.min(total, Math.ceil(total * 0.8)));
         var long = Math.max(2, Math.min(5, total - 1));
         var three = Math.min(3, total);
-        var pace = round5(total * 8);
-        var fast = round5(total * 5);
+        var pace = round5(total * 10);
+        var fast = round5(total * 7);
         var prevScore = prev && Number(prev.total) > 0 ? Number(prev.score) || 0 : -1;
         var easy = [
             ['play', '🗞️', 'Finish today’s round', function () { return true; }],
@@ -208,6 +211,14 @@
         write('hg-quests', q);
     }
 
+    // XP won on the Vault's daily spin (public/vault.js), keyed by day.
+    function spinXp() {
+        try {
+            var v = window.HGVault && HGVault.spinXp ? HGVault.spinXp() : (read('hg-vault') || {}).spinXp;
+            return v && typeof v === 'object' ? v : {};
+        } catch (err) { return {}; }
+    }
+
     // What one played day is worth, line by line.
     function dayInfo(key, days) {
         var row = days[key] || {};
@@ -236,6 +247,7 @@
         var streakXp = fresh && run >= 2 ? Math.min(run, 10) * 2 : 0;
         var chestXp = fresh && meta.quests.chest[key] ? CHEST_XP : 0;
         var bonusXp = Number(meta.bonus[key]) || 0;
+        var spinBonus = Number(spinXp()[key]) || 0;
         var lines = [['Round filed', 10]];
         if (score) lines.push([score + ' right × 3', score * 3]);
         if (swept) lines.push(['Clean sweep', 20]);
@@ -243,6 +255,7 @@
         if (questXp) lines.push(['Quests ' + done + '/' + quests.length, questXp]);
         if (chestXp) lines.push(['Quest chest', chestXp]);
         if (bonusXp) lines.push(['Edition bonus', bonusXp]);
+        if (spinBonus) lines.push(['Daily spin', spinBonus]);
         var xp = 0;
         lines.forEach(function (line) { xp += line[1]; });
         return {
@@ -1417,6 +1430,10 @@
             window.setInterval(run, 1000);
         }
         document.addEventListener('hg:desk-open', function () { paintSheet(strip); });
+        document.addEventListener('hg:xp', function () {
+            if (strip && strip.bump) strip.bump();
+            else announce(evaluate(), true);
+        });
     }
 
     window.HGProgress = { evaluate: evaluate, badges: BADGES, titles: TITLES, levelOf: levelOf, skins: SKINS, quests: questsFor };

@@ -669,8 +669,8 @@ body[data-pfx-heat="5"] .pj-blob-a { opacity: 0.15; }
 
 .pj-ring.is-running .pj-ring-arc {
     animation:
-        pj-ring-drain var(--pj-span, 6s) linear var(--pj-delay, 0ms) forwards,
-        pj-ring-tone var(--pj-span, 6s) steps(1, end) var(--pj-delay, 0ms) forwards;
+        pj-ring-drain var(--pj-span, 8s) linear var(--pj-delay, 0ms) forwards,
+        pj-ring-tone var(--pj-span, 8s) steps(1, end) var(--pj-delay, 0ms) forwards;
 }
 
 .pj-ring.is-stopped .pj-ring-arc { animation-play-state: paused; }

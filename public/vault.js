@@ -1,5 +1,5 @@
 // The Vault: press coins, the daily drop, Press Case openings, the skin collection
-// and strike-out hints. Coins are worked out on this browser from the hg-career
+// strike-out hints, selling skins back at a daily market price, and the daily spin. Coins are worked out on this browser from the hg-career
 // history desk.js keeps (like XP), plus what the Vault itself grants and spends.
 // Nothing is sent anywhere. A strike-out only greys out one wrong choice on the
 // card in play; it never changes how a round is scored.
@@ -20,10 +20,11 @@
     var DROP = [10, 15, 20, 25, 30, 40, 'ticket'];
 
     var RARITY = [
-        { id: 'common', name: 'Common', color: '#5b8cff', weight: 60, refund: 40 },
-        { id: 'rare', name: 'Rare', color: '#9b5cff', weight: 26, refund: 60 },
-        { id: 'epic', name: 'Epic', color: '#e23fd0', weight: 10, refund: 100 },
-        { id: 'legend', name: 'Legendary', color: '#f2b632', weight: 4, refund: 200 },
+        // value: the base sell price. The market moves it up to 20% either way each day.
+        { id: 'common', name: 'Common', color: '#5b8cff', weight: 60, value: 6 },
+        { id: 'rare', name: 'Rare', color: '#9b5cff', weight: 26, value: 40 },
+        { id: 'epic', name: 'Epic', color: '#e23fd0', weight: 10, value: 140 },
+        { id: 'legend', name: 'Legendary', color: '#f2b632', weight: 4, value: 420 },
     ];
 
     // Case-only skins. Colours live in app/vault.css under body[data-skin].
@@ -42,6 +43,43 @@
     ];
 
     function byId(id) { return ITEMS.filter(function (item) { return item.id === id; })[0] || null; }
+
+    // ---- Daily spin ----
+    // 24 equal slices, so what you see is the real odds: each slice is 1 in 24.
+    var PRIZES = {
+        c10: { kind: 'coins', n: 10, label: '10', fill: '#d99a1e', ink: '#2a1a00', say: '+10 coins' },
+        c25: { kind: 'coins', n: 25, label: '25', fill: '#f2b632', ink: '#2a1a00', say: '+25 coins' },
+        c50: { kind: 'coins', n: 50, label: '50', fill: '#ffd66b', ink: '#2a1a00', say: '+50 coins' },
+        c150: { kind: 'coins', n: 150, label: '150', fill: '#e23fd0', ink: '#ffffff', say: 'Jackpot! +150 coins', big: true },
+        h1: { kind: 'hints', n: 1, label: 'HINT', fill: '#2a1d05', ink: '#ffd66b', say: '+1 strike-out' },
+        h2: { kind: 'hints', n: 2, label: '2 HINTS', fill: '#3b2a08', ink: '#ffd66b', say: '+2 strike-outs' },
+        x25: { kind: 'xp', n: 25, label: '25 XP', fill: '#3f6fe0', ink: '#ffffff', say: '+25 XP' },
+        x60: { kind: 'xp', n: 60, label: '60 XP', fill: '#2346a8', ink: '#ffffff', say: '+60 XP' },
+        tk: { kind: 'ticket', n: 1, label: 'CASE', fill: '#9b5cff', ink: '#ffffff', say: 'Free Press Case!', big: true },
+    };
+    var WHEEL = ['c10', 'x25', 'c25', 'h1', 'c10', 'x60', 'c50', 'x25', 'c10', 'tk', 'c25', 'h1',
+        'c10', 'x25', 'c25', 'h2', 'c10', 'x25', 'c50', 'h1', 'c10', 'x60', 'c25', 'c150'];
+    var SLICE = 360 / WHEEL.length;
+
+    // ---- Market ----
+    function hash(text) {
+        var h = 2166136261;
+        for (var i = 0; i < text.length; i += 1) {
+            h ^= text.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+    function priceOn(item, day) {
+        var wobble = (hash(item.id + ':' + day) % 41 - 20) / 100;
+        return Math.max(1, Math.round(RARITY[item.r].value * (1 + wobble)));
+    }
+    function price(item) { return priceOn(item, today()); }
+    function trend(item) {
+        var was = priceOn(item, shift(today(), -1));
+        var now = price(item);
+        return now > was ? 1 : (now < was ? -1 : 0);
+    }
 
     // ---- Storage ----
     function readJson(key) {
@@ -64,6 +102,10 @@
     if (!state.owned || typeof state.owned !== 'object') state.owned = {};
     if (!state.used || typeof state.used !== 'object') state.used = {};
     if (!state.drop || typeof state.drop !== 'object') state.drop = { last: '', step: 0 };
+    if (!state.spin || typeof state.spin !== 'object') state.spin = { last: '', slot: -1 };
+    if (!state.spinXp || typeof state.spinXp !== 'object') state.spinXp = {};
+    if (typeof state.played !== 'string') state.played = '';
+    state.sold = num(state.sold);
     if (!state.started) {
         state.started = 1;
         state.grants += WELCOME;
@@ -73,6 +115,8 @@
     function save() {
         var keys = Object.keys(state.used).sort();
         keys.slice(0, Math.max(0, keys.length - 30)).forEach(function (k) { delete state.used[k]; });
+        var xpKeys = Object.keys(state.spinXp).sort();
+        xpKeys.slice(0, Math.max(0, xpKeys.length - 400)).forEach(function (k) { delete state.spinXp[k]; });
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) {}
     }
 
@@ -212,6 +256,79 @@
         return prize;
     }
 
+    // ---- Daily spin: unlocks once you file any round today ----
+    function playedToday() {
+        if (state.played === today()) return true;
+        var career = readJson('hg-career') || {};
+        var days = career.days && typeof career.days === 'object' ? career.days : {};
+        return !!(days[today()] && num(days[today()].total));
+    }
+    function spinStatus() {
+        if (state.spin.last === today()) return 'done';
+        return playedToday() ? 'ready' : 'locked';
+    }
+    function claimSpin() {
+        if (spinStatus() !== 'ready') return -1;
+        var slot = Math.floor(Math.random() * WHEEL.length);
+        var prize = PRIZES[WHEEL[slot]];
+        state.spin = { last: today(), slot: slot };
+        if (prize.kind === 'coins') state.grants += prize.n;
+        else if (prize.kind === 'hints') state.hints += prize.n;
+        else if (prize.kind === 'ticket') state.tickets += prize.n;
+        else if (prize.kind === 'xp') state.spinXp[today()] = (num(state.spinXp[today()]) || 0) + prize.n;
+        save();
+        return slot;
+    }
+
+    // ---- Selling ----
+    function sell(id) {
+        var item = byId(id);
+        if (!item || !state.owned[id]) return 0;
+        var paid = price(item);
+        delete state.owned[id];
+        state.grants += paid;
+        state.sold += 1;
+        save();
+        if (currentSkin() === id) equip('classic');
+        return paid;
+    }
+
+    // Two taps to sell: the first arms the button, the second within 3s confirms.
+    function sellButton(item, onSold) {
+        var b = el('button', 'vlt-sell');
+        b.type = 'button';
+        var t = trend(item);
+        function idle() {
+            b.classList.remove('is-armed');
+            b.innerHTML = '';
+            b.appendChild(document.createTextNode('Sell for '));
+            b.appendChild(coinIcon());
+            b.appendChild(document.createTextNode(String(price(item))));
+            if (t) b.appendChild(el('i', 'vlt-trend ' + (t > 0 ? 'is-up' : 'is-down'), t > 0 ? '▲' : '▼'));
+            b.setAttribute('aria-label', 'Sell ' + item.name + ' for about ' + price(item) + ' coins' + (t > 0 ? ', price up today' : (t < 0 ? ', price down today' : '')));
+        }
+        idle();
+        var timer = 0;
+        b.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (!b.classList.contains('is-armed')) {
+                b.classList.add('is-armed');
+                b.textContent = 'Tap to confirm';
+                b.setAttribute('aria-label', 'Confirm: sell ' + item.name + ' for ' + price(item) + ' coins');
+                sound('tick', 2);
+                timer = window.setTimeout(idle, 3000);
+                return;
+            }
+            window.clearTimeout(timer);
+            var paid = sell(item.id);
+            if (!paid) return;
+            sound('coin', 5);
+            buzz([12, 30, 12]);
+            onSold(paid, b);
+        });
+        return b;
+    }
+
     // ---- Wallet chip ----
     var chip = null;
     var chipNum = null;
@@ -239,7 +356,7 @@
     }
 
     function hasNews() {
-        return !dropStatus().claimed || state.tickets > 0 || balance() >= CASE_PRICE;
+        return !dropStatus().claimed || spinStatus() === 'ready' || state.tickets > 0 || balance() >= CASE_PRICE;
     }
 
     function paintChip(roll) {
@@ -253,9 +370,10 @@
     }
 
     // ---- Payday: new coins fly from the page into the chip ----
-    function flyCoins(fromNode, amount, done) {
-        if (!chip) { if (done) done(); return; }
-        var target = chip.getBoundingClientRect();
+    function flyCoins(fromNode, amount, done, toNode) {
+        var dest = toNode || chip;
+        if (!dest) { if (done) done(); return; }
+        var target = dest.getBoundingClientRect();
         var start = fromNode && fromNode.getBoundingClientRect ? fromNode.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
         if (reduce) { if (done) done(); return; }
         var count = Math.max(4, Math.min(14, Math.round(amount / 8)));
@@ -280,7 +398,7 @@
                     coin.remove();
                     landed += 1;
                     sound('coin', landed % 6);
-                    restart(chip, 'is-bump');
+                    restart(dest, 'is-bump');
                     if (landed === count && done) done();
                 };
             })(i);
@@ -380,6 +498,7 @@
         card.appendChild(purse);
 
         card.appendChild(dropSection());
+        card.appendChild(spinSection());
         card.appendChild(caseSection());
         card.appendChild(hintSection());
         card.appendChild(collectionSection());
@@ -387,15 +506,18 @@
         var how = el('details', 'vlt-how');
         how.appendChild(el('summary', '', 'How to earn coins'));
         var list = el('ul');
-        ['Every round you file: 5', 'Every headline right: 3', 'Clean sweep: +15', 'Daily streak: +2 a day (up to +14)', 'Quest chest: +25', 'Daily drop: 10 to 40, and a free case on day 7', 'Duplicates scrap for coins'].forEach(function (t) {
+        ['Every round you file: 5', 'Every headline right: 3', 'Clean sweep: +15', 'Daily streak: +2 a day (up to +14)', 'Quest chest: +25', 'Daily drop: 10 to 40, and a free case on day 7', 'Daily spin: coins, XP, strike-outs or a free case', 'Sell skins you don’t want; prices move a little every day', 'Duplicates sell themselves at the day’s price'].forEach(function (t) {
             list.appendChild(el('li', '', t));
         });
         how.appendChild(list);
         card.appendChild(how);
 
-        if (focus === 'drop') {
-            var drop = card.querySelector('.vlt-drop');
-            if (drop) restart(drop, 'is-focus');
+        if (focus === 'drop' || focus === 'spin') {
+            var target = card.querySelector(focus === 'spin' ? '.vlt-spin' : '.vlt-drop');
+            if (target) {
+                restart(target, 'is-focus');
+                if (focus === 'spin') target.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+            }
         }
     }
 
@@ -582,7 +704,7 @@
 
     function collectionSection() {
         var owned = ITEMS.filter(function (item) { return state.owned[item.id]; }).length;
-        var s = section('vlt-coll', 'Collection', owned + ' / ' + ITEMS.length + ' case skins');
+        var s = section('vlt-coll', 'Collection', owned + ' / ' + ITEMS.length + ' case skins · sell prices move daily');
         var bar = el('span', 'vlt-coll-bar');
         var fill = el('span');
         fill.style.width = Math.round((owned / ITEMS.length) * 100) + '%';
@@ -593,24 +715,208 @@
         ITEMS.forEach(function (item) {
             var r = RARITY[item.r];
             var have = !!state.owned[item.id];
-            var b = el('button', 'vlt-item' + (have ? '' : ' is-locked') + (current === item.id ? ' is-on' : ''));
+            var tile = el('div', 'vlt-item' + (have ? '' : ' is-locked') + (current === item.id ? ' is-on' : ''));
+            tile.style.setProperty('--r', r.color);
+            var b = el('button', 'vlt-item-main');
             b.type = 'button';
-            b.style.setProperty('--r', r.color);
             b.appendChild(swatch(item.id));
             b.appendChild(el('strong', '', have ? item.name : '???'));
             b.appendChild(el('small', '', current === item.id ? 'In use' : r.name));
             b.setAttribute('aria-label', have ? item.name + ', ' + r.name + (current === item.id ? ', in use' : ', tap to use') : 'Locked ' + r.name + ' skin');
             b.addEventListener('click', function () {
-                if (!have) { restart(b, 'is-nope'); return; }
+                if (!have) { restart(tile, 'is-nope'); return; }
                 var next = current === item.id ? 'classic' : item.id;
                 equip(next);
                 sound('tick', 3);
                 render();
             });
-            grid.appendChild(b);
+            tile.appendChild(b);
+            if (have) {
+                tile.appendChild(sellButton(item, function (paid, btn) {
+                    var purseNum = sheet && sheet.querySelector('.vlt-purse-num');
+                    var from = purseNum ? Number(purseNum.textContent) || 0 : 0;
+                    tile.classList.add('is-sold');
+                    burst(tile, [r.color, '#ffd66b', '#ffffff'], 24 + item.r * 14, { speed: 6 + item.r });
+                    var done = function () {
+                        render();
+                        var fresh = sheet && sheet.querySelector('.vlt-purse-num');
+                        rollNumber(fresh, from, balance(), 600);
+                        paintChip(false);
+                    };
+                    if (reduce || !purseNum) { done(); return; }
+                    flyCoins(btn, Math.max(paid, 24), function () {}, purseNum);
+                    window.setTimeout(done, 700);
+                }));
+            }
+            grid.appendChild(tile);
         });
         s.appendChild(grid);
         return s;
+    }
+
+    // ---- Daily spin section ----
+    function wheelSvg() {
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '-130 -130 260 260');
+        svg.setAttribute('class', 'vlt-wheel-svg');
+        svg.setAttribute('aria-hidden', 'true');
+        var R = 124;
+        WHEEL.forEach(function (key, i) {
+            var prize = PRIZES[key];
+            var a0 = (i * SLICE - 90) * Math.PI / 180;
+            var a1 = ((i + 1) * SLICE - 90) * Math.PI / 180;
+            var path = document.createElementNS(ns, 'path');
+            path.setAttribute('d', 'M0 0 L' + (R * Math.cos(a0)).toFixed(2) + ' ' + (R * Math.sin(a0)).toFixed(2) +
+                ' A' + R + ' ' + R + ' 0 0 1 ' + (R * Math.cos(a1)).toFixed(2) + ' ' + (R * Math.sin(a1)).toFixed(2) + ' Z');
+            path.setAttribute('fill', prize.fill);
+            path.setAttribute('class', 'vlt-slice');
+            path.setAttribute('data-slot', String(i));
+            svg.appendChild(path);
+            var mid = (i + 0.5) * SLICE;
+            var text = document.createElementNS(ns, 'text');
+            text.setAttribute('transform', 'rotate(' + mid + ') translate(0 -84) rotate(-90)');
+            text.setAttribute('fill', prize.ink);
+            text.setAttribute('class', 'vlt-slice-label' + (prize.big ? ' is-big' : ''));
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('dominant-baseline', 'central');
+            text.textContent = prize.label;
+            svg.appendChild(text);
+        });
+        var rim = document.createElementNS(ns, 'circle');
+        rim.setAttribute('r', String(R));
+        rim.setAttribute('class', 'vlt-wheel-rim');
+        svg.appendChild(rim);
+        for (var i = 0; i < WHEEL.length; i += 1) {
+            var a = (i * SLICE - 90) * Math.PI / 180;
+            var dot = document.createElementNS(ns, 'circle');
+            dot.setAttribute('cx', (R * Math.cos(a)).toFixed(2));
+            dot.setAttribute('cy', (R * Math.sin(a)).toFixed(2));
+            dot.setAttribute('r', '3');
+            dot.setAttribute('class', 'vlt-wheel-peg');
+            svg.appendChild(dot);
+        }
+        return svg;
+    }
+
+    function spinSection() {
+        var status = spinStatus();
+        var sub = status === 'done' ? 'Spun today · back tomorrow'
+            : (status === 'ready' ? 'One free spin a day · every slice is 1 in 24' : 'Unlocks once you finish a round today');
+        var s = section('vlt-spin', 'Daily spin 🎡', sub);
+        var wrap = el('div', 'vlt-wheel' + (status === 'locked' ? ' is-locked' : ''));
+        var spinner = el('div', 'vlt-wheel-turn');
+        spinner.appendChild(wheelSvg());
+        wrap.appendChild(spinner);
+        wrap.appendChild(el('span', 'vlt-wheel-pointer'));
+        var hub = el('button', 'vlt-wheel-hub', status === 'done' ? '✓' : (status === 'ready' ? 'SPIN' : '🔒'));
+        hub.type = 'button';
+        hub.setAttribute('aria-label', status === 'ready' ? 'Spin the daily wheel' : (status === 'done' ? 'Already spun today' : 'Finish a round today to unlock the spin'));
+        wrap.appendChild(hub);
+        s.appendChild(wrap);
+        var result = el('p', 'vlt-spin-result');
+        result.setAttribute('role', 'status');
+        s.appendChild(result);
+        if (status === 'done' && state.spin.slot >= 0) {
+            var last = PRIZES[WHEEL[state.spin.slot]];
+            spinner.style.transform = 'rotate(' + (-(state.spin.slot + 0.5) * SLICE) + 'deg)';
+            markWin(spinner, state.spin.slot);
+            result.textContent = 'Today: ' + last.say;
+        }
+        if (status === 'ready') {
+            wrap.classList.add('is-ready');
+            var go = el('button', 'vlt-btn is-gold', 'Spin the wheel');
+            go.type = 'button';
+            var fire = function () {
+                if (wrap.classList.contains('is-spinning') || spinStatus() !== 'ready') return;
+                spinWheel(s, wrap, spinner, result, go, hub);
+            };
+            go.addEventListener('click', fire);
+            hub.addEventListener('click', fire);
+            s.appendChild(go);
+        } else {
+            hub.addEventListener('click', function () { restart(wrap, 'is-nope'); });
+        }
+        return s;
+    }
+
+    function markWin(spinner, slot) {
+        var on = spinner.querySelector('.vlt-slice[data-slot="' + slot + '"]');
+        if (on) on.classList.add('is-win');
+    }
+
+    function spinWheel(section, wrap, spinner, result, go, hub) {
+        var from = Number(sheet.querySelector('.vlt-purse-num').textContent) || 0;
+        var slot = claimSpin();
+        if (slot < 0) return;
+        var prize = PRIZES[WHEEL[slot]];
+        wrap.classList.remove('is-ready');
+        wrap.classList.add('is-spinning');
+        sheet.classList.add('is-spinning');
+        go.disabled = true;
+        go.textContent = 'Spinning…';
+        hub.textContent = '…';
+        var jitter = (Math.random() - 0.5) * SLICE * 0.7;
+        var end = 360 * 6 - (slot + 0.5) * SLICE + jitter;
+        var landed = false;
+
+        function land() {
+            if (landed) return;
+            landed = true;
+            spinner.style.transform = 'rotate(' + end + 'deg)';
+            wrap.classList.remove('is-spinning');
+            sheet.classList.remove('is-spinning');
+            markWin(spinner, slot);
+            hub.textContent = '✓';
+            go.remove();
+            result.textContent = prize.say;
+            result.classList.add('is-in');
+            if (prize.big) result.classList.add('is-big');
+            var colors = prize.kind === 'xp' ? ['#7cc4ff', '#3f6fe0', '#ffffff'] : (prize.kind === 'ticket' ? ['#9b5cff', '#e23fd0', '#ffffff'] : ['#f2b632', '#ffd66b', '#fff1c2', '#ffffff']);
+            burst(result, colors, prize.big ? 90 : 46, { speed: prize.big ? 11 : 8 });
+            if (prize.big && window.HGFX && HGFX.rain && !reduce) HGFX.rain(120, colors);
+            sound(prize.big ? 'milestone' : 'best', prize.big ? 3 : undefined);
+            buzz(prize.big ? [20, 40, 30] : 18);
+            var sub = section.querySelector('.vlt-sec-head p');
+            if (sub) sub.textContent = 'Spun today · back tomorrow';
+            var purseNum = sheet && sheet.querySelector('.vlt-purse-num');
+            if (prize.kind === 'coins' && purseNum) rollNumber(purseNum, from, balance(), 800);
+            if (prize.kind === 'xp') {
+                try { document.dispatchEvent(new CustomEvent('hg:xp', { detail: { xp: prize.n, from: 'spin' } })); } catch (err) {}
+            }
+            if (prize.kind === 'hints' || prize.kind === 'ticket') {
+                window.setTimeout(function () { if (sheet && section.isConnected && !sheet.classList.contains('is-spinning')) render(); }, 1600);
+            }
+            paintChip(false);
+        }
+
+        if (reduce) {
+            spinner.style.transform = 'rotate(' + end + 'deg)';
+            window.setTimeout(land, 250);
+            return;
+        }
+        var anim = spinner.animate([
+            { transform: 'rotate(0deg)' },
+            { transform: 'rotate(' + end + 'deg)' },
+        ], { duration: 5200, easing: 'cubic-bezier(0.12, 0.6, 0.08, 1)', fill: 'forwards' });
+        var pointer = wrap.querySelector('.vlt-wheel-pointer');
+        var lastSlot = -1;
+        (function tick() {
+            if (landed) return;
+            var m = getComputedStyle(spinner).transform;
+            var match = /matrix\(([^,]+),\s*([^,]+)/.exec(m);
+            if (match) {
+                var deg = Math.atan2(Number(match[2]), Number(match[1])) * 180 / Math.PI;
+                var at = Math.floor((((-deg) % 360) + 360) % 360 / SLICE);
+                if (at !== lastSlot) {
+                    lastSlot = at;
+                    sound('tick', at % 5);
+                    restart(pointer, 'is-flick');
+                }
+            }
+            requestAnimationFrame(tick);
+        })();
+        anim.onfinish = function () { window.setTimeout(land, 250); };
     }
 
     // ---- Case opening ----
@@ -653,7 +959,8 @@
         state.pity = r >= 2 ? 0 : state.pity + 1;
         var dupe = !!state.owned[win.id];
         state.owned[win.id] = 1;
-        if (dupe) state.grants += RARITY[r].refund;
+        var dupeValue = dupe ? price(win) : 0;
+        if (dupe) state.grants += dupeValue;
         save();
         paintChip(false);
 
@@ -693,7 +1000,7 @@
         function land() {
             if (settled) return;
             settled = true;
-            reveal(win, r, dupe);
+            reveal(win, r, dupe, dupeValue);
         }
 
         requestAnimationFrame(function () {
@@ -734,7 +1041,7 @@
         });
     }
 
-    function reveal(win, r, dupe) {
+    function reveal(win, r, dupe, dupeValue) {
         if (!sheet) return;
         var rarity = RARITY[r];
         var card = sheet.querySelector('.vlt-card');
@@ -747,10 +1054,12 @@
         big.classList.add('vlt-won-swatch');
         out.appendChild(big);
         out.appendChild(el('h3', 'vlt-won-name', win.name));
-        out.appendChild(el('p', 'vlt-won-sub', dupe ? 'Duplicate · scrapped for +' + rarity.refund + ' coins' : 'New skin unlocked!'));
+        var subLine = el('p', 'vlt-won-sub', dupe ? 'Duplicate · sold at market for +' + dupeValue + ' coins' : 'New skin unlocked!');
+        out.appendChild(subLine);
         var actions = el('div', 'vlt-actions');
+        var use = null;
         if (!dupe || currentSkin() !== win.id) {
-            var use = el('button', 'vlt-btn is-gold', currentSkin() === win.id ? 'In use' : 'Equip now');
+            use = el('button', 'vlt-btn is-gold', currentSkin() === win.id ? 'In use' : 'Equip now');
             use.type = 'button';
             use.addEventListener('click', function () {
                 equip(win.id);
@@ -759,6 +1068,21 @@
                 sound('tick', 4);
             });
             actions.appendChild(use);
+        }
+        if (!dupe) {
+            var quick = sellButton(win, function (paid, btn) {
+                subLine.textContent = 'Sold for +' + paid + ' coins';
+                restart(subLine, 'is-bump');
+                burst(btn, ['#f2b632', '#ffd66b', '#ffffff'], 30);
+                if (use && use.parentNode) use.remove();
+                btn.remove();
+                big.classList.add('is-sold');
+                paintChip(false);
+                var again2 = out.querySelector('.vlt-btn.is-case');
+                if (again2 && balance() >= CASE_PRICE) again2.classList.remove('is-short');
+            });
+            quick.classList.add('is-wide');
+            actions.appendChild(quick);
         }
         var again = el('button', 'vlt-btn is-case');
         again.type = 'button';
@@ -879,6 +1203,8 @@
         });
 
         document.addEventListener('hg:deal', paint);
+        document.addEventListener('hg:finale', function () { state.played = today(); save(); });
+        form.addEventListener('submit', function () { state.played = today(); save(); });
         document.addEventListener('hg:reveal', function () { window.setTimeout(paint, 30); });
         document.addEventListener('hg:pick', paint);
         form.addEventListener('submit', function () { btn.hidden = true; });
@@ -899,6 +1225,7 @@
             window.setTimeout(function () {
                 bank();
                 var paid = payday();
+                if (isResults && spinStatus() === 'ready') window.setTimeout(spinNudge, paid ? 4300 : 600);
                 if (isHome && !dropStatus().claimed && !sheet) {
                     window.setTimeout(function () {
                         var stats = document.getElementById('stats-sheet');
@@ -917,11 +1244,29 @@
         }, 2000);
     }
 
+    // After a round, a small card points at the spin it just unlocked.
+    function spinNudge() {
+        if (sheet || document.querySelector('.vlt-nudge') || spinStatus() !== 'ready') return;
+        var nudge = el('button', 'vlt-payday vlt-nudge');
+        nudge.type = 'button';
+        nudge.appendChild(el('span', 'vlt-nudge-icon', '🎡'));
+        var text = el('span', 'vlt-payday-text');
+        text.appendChild(el('strong', '', 'Daily spin unlocked'));
+        text.appendChild(el('small', '', 'Tap to spin for coins, XP or a free case'));
+        nudge.appendChild(text);
+        nudge.addEventListener('click', function () { nudge.remove(); openVault('spin'); });
+        document.body.appendChild(nudge);
+        sound('zing');
+        window.setTimeout(function () { nudge.classList.add('is-out'); }, 9000);
+        window.setTimeout(function () { nudge.remove(); }, 9600);
+    }
+
     window.HGVault = {
         items: ITEMS.map(function (item) { return { id: item.id, name: item.name, rarity: RARITY[item.r].name, color: RARITY[item.r].color }; }),
         owns: function (id) { return !!state.owned[id]; },
         balance: balance,
         open: openVault,
+        spinXp: function () { return state.spinXp; },
     };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

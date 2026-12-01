@@ -13,10 +13,10 @@
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     var pips = Array.prototype.slice.call(document.querySelectorAll('.progress .pip'));
-    var RING_MS = 6000;
-    var LIGHTNING_MS = 3000;
-    var QUICK_MS = 6000;
-    var IDLE_MS = 6000;
+    var RING_MS = 8000;
+    var LIGHTNING_MS = 5000;
+    var QUICK_MS = 8000;
+    var IDLE_MS = 10000;
 
     var shownAt = [];
     var results = [];

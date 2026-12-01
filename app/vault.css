@@ -342,18 +342,132 @@ body.vault-open .fx-canvas { z-index: 80; }
 /* ---- Collection ---- */
 .vlt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 8px; margin-top: 10px; }
 .vlt-item {
-    appearance: none;
     display: grid;
-    gap: 3px;
+    align-content: start;
+    gap: 6px;
     padding: 6px 6px 8px;
-    border: 0;
     border-radius: 12px;
     background: var(--tile);
     color: var(--ink);
+    box-shadow: inset 0 -3px 0 var(--r);
+    transition: transform 0.35s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.35s ease, filter 0.35s ease;
+}
+.vlt-item-main {
+    appearance: none;
+    display: grid;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
     text-align: left;
     cursor: pointer;
-    box-shadow: inset 0 -3px 0 var(--r);
+    border-radius: 8px;
 }
+.vlt-item-main:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vlt-item.is-sold { transform: scale(0.6) rotate(-6deg); opacity: 0; filter: saturate(0) brightness(1.6); }
+
+/* ---- Sell buttons ---- */
+.vlt-sell {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 32px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--vlt-gold) 18%, var(--paper-2));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vlt-gold) 50%, var(--line));
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.15s cubic-bezier(0.2, 1.4, 0.4, 1), background 0.15s ease;
+}
+.vlt-sell:hover { transform: translateY(-1px); }
+.vlt-sell:active { transform: translateY(1px) scale(0.97); }
+.vlt-sell:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vlt-sell .vlt-coin { font-size: 0.8rem; }
+.vlt-sell.is-armed { background: var(--bad); color: var(--on-bad); box-shadow: none; animation: vlt-armed 0.9s ease-in-out infinite; }
+.vlt-sell.is-wide { min-height: 48px; padding: 0 16px; border-radius: 12px; font-size: 1rem; flex: 1 1 auto; }
+.vlt-sell.is-wide .vlt-coin { font-size: 1rem; }
+.vlt-trend { font-style: normal; font-size: 0.62rem; margin-left: 1px; }
+.vlt-trend.is-up { color: var(--good); }
+.vlt-trend.is-down { color: var(--bad); }
+.vlt-sell.is-armed .vlt-trend { color: inherit; }
+.vlt-won-swatch.is-sold { transition: transform 0.5s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.5s ease; transform: scale(0.3) rotate(-14deg); opacity: 0; }
+.vlt-won-sub.is-bump { animation: vlt-bump 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); color: var(--vlt-gold-2); font-weight: 800; }
+
+/* ---- Daily spin ---- */
+.vlt-wheel {
+    position: relative;
+    width: min(100%, 290px);
+    aspect-ratio: 1;
+    margin: 4px auto 0;
+}
+.vlt-wheel-turn {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px #2a1d05, 0 0 0 8px var(--vlt-gold), 0 16px 36px rgba(0, 0, 0, 0.3);
+    will-change: transform;
+}
+.vlt-wheel-svg { display: block; width: 100%; height: 100%; }
+.vlt-slice { stroke: rgba(0, 0, 0, 0.25); stroke-width: 0.6; transition: filter 0.3s ease; }
+.vlt-wheel.is-locked .vlt-wheel-turn { filter: grayscale(0.85) brightness(0.9); }
+.vlt-wheel-rim { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 2; }
+.vlt-wheel-peg { fill: #fff4d2; }
+.vlt-slice-label { font: 800 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.02em; pointer-events: none; }
+.vlt-slice-label.is-big { font-size: 15px; }
+.vlt-slice.is-win { filter: brightness(1.35) drop-shadow(0 0 6px #fff); animation: vlt-win-slice 0.6s ease-in-out 3; }
+.vlt-wheel-pointer {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    width: 26px;
+    height: 34px;
+    margin-left: -13px;
+    background: linear-gradient(180deg, var(--vlt-gold-2), var(--vlt-gold));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+    transform-origin: 50% 20%;
+    z-index: 2;
+}
+.vlt-wheel-pointer.is-flick { animation: vlt-flick 0.16s ease-out; }
+.vlt-wheel-hub {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 25%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff1c2, var(--vlt-gold) 55%, #b37d10);
+    color: var(--vlt-gold-ink);
+    font: 900 0.95rem/1 system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.06em;
+    box-shadow: 0 0 0 4px #2a1d05, 0 6px 14px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    z-index: 2;
+}
+.vlt-wheel-hub:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.vlt-wheel.is-ready .vlt-wheel-hub { animation: vlt-hub 1.4s ease-in-out infinite; }
+.vlt-wheel.is-ready .vlt-wheel-turn { animation: vlt-idle-wobble 3s ease-in-out infinite; }
+.vlt-wheel.is-nope { animation: vlt-shake 0.4s ease; }
+.vlt-spin .vlt-btn.is-gold { display: flex; width: 100%; margin-top: 14px; }
+.vlt-spin-result { min-height: 1.4em; margin: 12px 0 0; text-align: center; font-weight: 800; font-size: 1rem; color: var(--ink-soft); }
+.vlt-spin-result.is-in { color: var(--ink); font-size: 1.25rem; animation: vlt-won-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.vlt-spin-result.is-big { color: var(--accent); font-size: 1.45rem; }
+.vlt-spin.is-focus { animation: vlt-focus 1.2s ease 0.3s; border-radius: 14px; }
+.vlt-nudge { border: 0; font: inherit; text-align: left; }
+.vlt-nudge-icon { font-size: 1.7rem; animation: vlt-spin 2.4s linear infinite; display: inline-block; }
 .vlt-item strong { font-size: 0.8rem; line-height: 1.15; }
 .vlt-item small { font-size: 0.68rem; font-weight: 800; color: var(--r); text-transform: uppercase; letter-spacing: 0.06em; }
 .vlt-item.is-on { box-shadow: inset 0 -3px 0 var(--r), 0 0 0 2px var(--ink); }
@@ -580,11 +694,17 @@ body.vault-open .fx-canvas { z-index: 80; }
 @keyframes vlt-foil { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 @keyframes vlt-bulb { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--vlt-gold) 55%, transparent); } }
 @keyframes vlt-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes vlt-armed { 0%, 100% { transform: none; } 50% { transform: scale(1.05); } }
+@keyframes vlt-win-slice { 0%, 100% { filter: brightness(1.35) drop-shadow(0 0 6px #fff); } 50% { filter: brightness(1.7) drop-shadow(0 0 12px #fff); } }
+@keyframes vlt-flick { 0% { transform: rotate(0); } 40% { transform: rotate(-18deg); } 100% { transform: rotate(0); } }
+@keyframes vlt-hub { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.08); } }
+@keyframes vlt-idle-wobble { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 @keyframes vlt-sky { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 
 @media (prefers-reduced-motion: reduce) {
     .vlt-chip, .vlt-chip-dot, .vlt-payday, .vlt-payday .vlt-coin, .vlt-sheet, .vlt-card, .vlt-btn.is-case::after,
     .vlt-drop-day, .vlt-case-art, .vlt-case-shine::before, .vlt-rays, .vlt-won *, .vlt-hintbtn *,
+    .vlt-sell, .vlt-wheel *, .vlt-wheel, .vlt-spin-result, .vlt-nudge-icon,
     .choice.is-struck > span:first-child::after { animation: none !important; }
     body[data-skin="aurora"], body[data-skin="holo"] { animation: none !important; }
 }
