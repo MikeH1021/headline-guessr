@@ -9,6 +9,7 @@ import './results-fx.css'
 import './home-fx.css'
 import './skins.css'
 import './share-link.css'
+import './vault.css'
 
 const sans = Outfit({ subsets: ['latin'], display: 'swap', variable: '--font-sans' })
 const serif = Newsreader({
@@ -132,7 +133,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <p className="colophon">Kept on this browser.</p>
           </div>
         </div>
-        <BootScripts src="/rum.js,/desk.js?v=5,/fx.js?v=4,/home-fx.js?v=5" />
+        <BootScripts src="/rum.js,/desk.js?v=5,/fx.js?v=4,/vault.js?v=1,/home-fx.js?v=6" />
       </body>
     </html>
   )

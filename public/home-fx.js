@@ -271,7 +271,10 @@
         { id: 'broadsheet', name: 'Broadsheet', rule: 'Earn 6 badges', ok: function (v) { return v.got >= 6; } },
         { id: 'neon', name: 'Neon tabloid', rule: 'Hit a 7-day streak', ok: function (v) { return v.stats.streak >= 7; } },
         { id: 'gold', name: 'Gold edition', rule: 'Reach level 8', ok: function (v) { return v.level.level >= 8; } },
-    ];
+    ].concat((window.HGVault ? HGVault.items : []).map(function (item) {
+        // Case skins (public/vault.js): owned once a Press Case drops them.
+        return { id: item.id, name: item.name, rule: 'Press Case · ' + item.rarity, color: item.color, ok: function () { return HGVault.owns(item.id); } };
+    }));
 
     function need(level) { return 25 * level * (level - 1); }
 
@@ -397,6 +400,12 @@
     function announce(view, quiet) {
         if (!(isHome || isResults)) return [];
         var skinsNew = view.skins.filter(function (item) { return item.open && !state.skins[item.skin.id]; });
+        // Case skins get their own reveal in the Vault; just mark them seen.
+        skinsNew = skinsNew.filter(function (item) {
+            if (!item.skin.color) return true;
+            state.skins[item.skin.id] = 1;
+            return false;
+        });
         skinsNew.forEach(function (item) { state.skins[item.skin.id] = 1; });
         var fresh = view.list.filter(function (item) { return item.got && !state.got[item.badge.id]; });
         var levelUp = state.level > 0 && view.level.level > state.level;
@@ -1242,6 +1251,8 @@
             b.setAttribute('data-skin-id', skin.id);
             b.setAttribute('aria-pressed', String(item.open && current === skin.id));
             if (!item.open) b.setAttribute('aria-disabled', 'true');
+            if (skin.color) b.style.setProperty('--r', skin.color);
+            if (skin.color) b.classList.add('is-case');
             var swatch = el('span', 'px-swatch');
             swatch.setAttribute('data-skin', skin.id);
             swatch.setAttribute('aria-hidden', 'true');
@@ -1260,6 +1271,11 @@
             b.addEventListener('click', function () {
                 if (!item.open) {
                     restart(b, 'is-nope');
+                    if (skin.color && window.HGVault) {
+                        say(skin.name + ' is locked. Find it in a Press Case.');
+                        HGVault.open();
+                        return;
+                    }
                     say(skin.name + ' is locked. ' + skin.rule + ' to unlock it.');
                     return;
                 }

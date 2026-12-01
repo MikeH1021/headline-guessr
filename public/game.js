@@ -903,7 +903,7 @@
         var card = cards[index];
         if (event.key >= '1' && event.key <= '5') {
             var choice = card.querySelectorAll('.choice')[Number(event.key) - 1];
-            if (!choice) return;
+            if (!choice || choice.disabled) return;
             event.preventDefault();
             selectChoice(card, choice.getAttribute('data-value'));
             return;
