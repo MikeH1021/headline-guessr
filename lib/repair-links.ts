@@ -122,3 +122,29 @@ export async function repairRoundLinks(round: StoredRound | null) {
   if (running) return withUrls(round, useful)
   return applyCardUrls(round.refreshedOn, useful) || withUrls(round, useful)
 }
+
+// The results page waits at most this long. Repair keeps going in the background and
+// saves what it finds (applyCardUrls), so the next visit gets the links. Old rounds
+// can need a scan of every feed, which once held the page for 20s+ and timed out
+// the score fetch.
+const RESULTS_BUDGET_MS = 1500
+const repairing = new Map<string, Promise<StoredRound | null>>()
+
+export async function repairRoundLinksQuickly(round: StoredRound | null, budgetMs = RESULTS_BUDGET_MS) {
+  if (!round?.cards.length) return round
+  const key = round.refreshedOn
+  let work = repairing.get(key)
+  if (!work) {
+    work = repairRoundLinks(round).catch(() => round).finally(() => repairing.delete(key))
+    repairing.set(key, work)
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<StoredRound | null>((resolve) => {
+    timer = setTimeout(() => resolve(round), budgetMs)
+  })
+  try {
+    return await Promise.race([work, late])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}

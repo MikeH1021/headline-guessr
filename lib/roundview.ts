@@ -110,6 +110,14 @@ export function presentResult(result: LastResult | null, fallbackTotal = 0): Las
   }
 }
 
+// What /results with no day shows: today's round if it was played, else the last live result.
+// Sessions from before old rounds stopped overwriting lastResult may hold an old round there.
+export function currentResult(session: SessionData): LastResult | null {
+  const live = liveRound()
+  const today = live?.refreshedOn ? session.plays?.[live.refreshedOn] : null
+  return today || session.lastResult
+}
+
 export function refreshResult(session: SessionData): LastResult | null {
   const result = session.lastResult
   const answers = result?.answers?.length ? result.answers : session.correctAnswers || []

@@ -2,9 +2,9 @@ import { BootScripts } from '@/components/boot-scripts'
 import type { CSSProperties } from 'react'
 import { redirect } from 'next/navigation'
 import { rankForScore, rankLadder } from '@/lib/scoring'
-import { playableDay, presentResult, refreshResult, resultForDay, roundContext } from '@/lib/roundview'
+import { currentResult, playableDay, presentResult, refreshResult, resultForDay, roundContext } from '@/lib/roundview'
 import { currentSession } from '@/lib/session'
-import { repairRoundLinks } from '@/lib/repair-links'
+import { repairRoundLinksQuickly } from '@/lib/repair-links'
 import { articleUrls } from '@/lib/seen'
 import { readArchive, readRound, saveSession } from '@/lib/store'
 import { articleHost, articleHref, headlineKey, isBanner, isGoogleNewsUrl, preferArticleUrl } from '@/lib/text'
@@ -15,7 +15,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const params = await searchParams
   const day = playableDay(params.day)
   const { id, data } = await currentSession()
-  const stored = day ? resultForDay(data, day) : data.lastResult
+  const stored = day ? resultForDay(data, day) : currentResult(data)
   const result = day ? presentResult(stored) : (presentResult(stored, data.correctAnswers.length) || refreshResult(data))
   const answers = result?.answers?.length ? result.answers : data.correctAnswers
   const stories = result?.stories?.length ? result.stories : data.stories
@@ -29,7 +29,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const total = answers.length
   const tier = rankForScore(result.score, total)
   const ladder = rankLadder()
-  const savedRound = await repairRoundLinks(day ? readArchive(day) : readRound())
+  const savedRound = await repairRoundLinksQuickly(day ? readArchive(day) : readRound())
   const round = roundContext(savedRound)
   const savedUrls = new Map<string, string>()
   for (const card of savedRound?.cards || []) {

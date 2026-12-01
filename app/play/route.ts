@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   const score = answers.reduce((sum, guess, index) => sum + (guess === correct[index] ? 1 : 0), 0)
   const recorded = recordPercentile(score, correct.length, id, session.playDay || '')
   const roundDay = recorded.roundKey.split(':')[0]
-  session.lastResult = {
+  const result = {
     score,
     percentile: recorded.percentile,
     ordinal: ordinal(recorded.percentile),
@@ -58,7 +58,9 @@ export async function POST(request: Request) {
     roundKey: recorded.roundKey,
     roundDay,
   }
-  session.plays = { ...(session.plays || {}), [roundDay]: session.lastResult }
+  session.plays = { ...(session.plays || {}), [roundDay]: result }
+  // Only today's round is "the" result; an old round lives under its own day.
+  if (!day) session.lastResult = result
   saveSession(id, session)
   return NextResponse.redirect(publicUrl(request, day ? `/results?day=${day}` : '/results'), 303)
 }

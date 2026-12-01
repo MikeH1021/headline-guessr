@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { clientKey, tooMany } from '@/lib/limit'
 import { publicUrl } from '@/lib/public-url'
-import { playableDay, resultForDay } from '@/lib/roundview'
+import { currentResult, playableDay, resultForDay } from '@/lib/roundview'
 import { currentSession } from '@/lib/session'
 import { createShare } from '@/lib/share'
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   }
   const { id, data } = await currentSession()
   const day = playableDay(body.day)
-  const result = day ? resultForDay(data, day) : data.lastResult
+  const result = day ? resultForDay(data, day) : currentResult(data)
   if (!result) return NextResponse.json({ error: 'Finish a round first.' }, { status: 404 })
   const shareId = createShare(id, result, { paceMs: body.paceMs, streak: body.streak })
   if (!shareId) return NextResponse.json({ error: 'That result cannot be shared.' }, { status: 404 })
