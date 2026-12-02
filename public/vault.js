@@ -12,11 +12,14 @@
     var KEY = 'hg-vault';
 
     var CASE_PRICE = 150;
-    var HINT_PRICE = 25;
-    var HINT_PACK = 60;
+    var HINT_PRICE = 60;
+    var HINT_PACK = 145;
     var HINTS_PER_ROUND = 2;
     var WELCOME = 150;
     var PITY = 8;
+    var RATE_DAY = '2026-12-01';
+    var OLD_PAY = { round: 5, right: 3, sweep: 15, streak: 2, chest: 25 };
+    var PAY = { round: 12, right: 7, sweep: 40, streak: 5, chest: 60 };
     var DROP = [10, 15, 20, 25, 30, 40, 'ticket'];
 
     var RARITY = [
@@ -145,10 +148,13 @@
             var run = 1;
             var back = shift(key, -1);
             while (days[back] && run < 7) { run += 1; back = shift(back, -1); }
-            sum += 5 + best * 3;
-            if (best >= total) sum += 15;
-            if (run >= 2) sum += run * 2;
-            if (chest[key]) sum += 25;
+            // Pay went up about 2.5x on RATE_DAY (a case about every other day). Earlier days
+            // keep the old rates so long histories don't turn into a lump sum.
+            var pay = key >= RATE_DAY ? PAY : OLD_PAY;
+            sum += pay.round + best * pay.right;
+            if (best >= total) sum += pay.sweep;
+            if (run >= 2) sum += run * pay.streak;
+            if (chest[key]) sum += pay.chest;
         });
         return sum;
     }
@@ -506,7 +512,7 @@
         var how = el('details', 'vlt-how');
         how.appendChild(el('summary', '', 'How to earn coins'));
         var list = el('ul');
-        ['Every round you file: 5', 'Every headline right: 3', 'Clean sweep: +15', 'Daily streak: +2 a day (up to +14)', 'Quest chest: +25', 'Daily drop: 10 to 40, and a free case on day 7', 'Daily spin: coins, XP, strike-outs or a free case', 'Sell skins you don’t want; prices move a little every day', 'Duplicates sell themselves at the day’s price'].forEach(function (t) {
+        ['Every round you file: ' + PAY.round, 'Every headline right: ' + PAY.right, 'Clean sweep: +' + PAY.sweep, 'Daily streak: +' + PAY.streak + ' a day (up to +' + PAY.streak * 7 + ')', 'Quest chest: +' + PAY.chest, 'Daily drop: 10 to 40, and a free case on day 7', 'Daily spin: coins, XP, strike-outs or a free case', 'Sell skins you don’t want; prices move a little every day', 'Duplicates sell themselves at the day’s price'].forEach(function (t) {
             list.appendChild(el('li', '', t));
         });
         how.appendChild(list);
