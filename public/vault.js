@@ -30,7 +30,8 @@
         { id: 'legend', name: 'Legendary', color: '#f2b632', weight: 4, value: 420 },
     ];
 
-    // Case-only skins. Colours live in app/vault.css under body[data-skin].
+    // Case-only skins. Colours live in app/vault.css and app/skin-fx.css under body[data-skin];
+    // every one has a moving backdrop in skin-fx.css.
     var ITEMS = [
         { id: 'mint', name: 'Mint press', r: 0 },
         { id: 'sand', name: 'Sunday supplement', r: 0 },
@@ -43,6 +44,17 @@
         { id: 'inkwell', name: 'Pure ink', r: 2 },
         { id: 'aurora', name: 'Aurora', r: 3 },
         { id: 'holo', name: 'Holo foil', r: 3 },
+        { id: 'ticker', name: 'Ticker tape', r: 0 },
+        { id: 'lilac', name: 'Lavender proof', r: 0 },
+        { id: 'citrus', name: 'Morning citrus', r: 0 },
+        { id: 'fog', name: 'Fog bulletin', r: 0 },
+        { id: 'terminal', name: 'Terminal', r: 1 },
+        { id: 'blueprint', name: 'Blueprint', r: 1 },
+        { id: 'ember', name: 'Night shift', r: 1 },
+        { id: 'cosmos', name: 'Deep space', r: 2 },
+        { id: 'lava', name: 'Lava lamp', r: 2 },
+        { id: 'prism', name: 'Prism', r: 3 },
+        { id: 'goldleaf', name: 'Gold leaf', r: 3 },
     ];
 
     function byId(id) { return ITEMS.filter(function (item) { return item.id === id; })[0] || null; }
@@ -718,7 +730,7 @@
         s.appendChild(bar);
         var grid = el('div', 'vlt-grid');
         var current = currentSkin();
-        ITEMS.forEach(function (item) {
+        ITEMS.slice().sort(function (a, b) { return a.r - b.r; }).forEach(function (item) {
             var r = RARITY[item.r];
             var have = !!state.owned[item.id];
             var tile = el('div', 'vlt-item' + (have ? '' : ' is-locked') + (current === item.id ? ' is-on' : ''));
@@ -1268,7 +1280,7 @@
     }
 
     window.HGVault = {
-        items: ITEMS.map(function (item) { return { id: item.id, name: item.name, rarity: RARITY[item.r].name, color: RARITY[item.r].color }; }),
+        items: ITEMS.slice().sort(function (a, b) { return a.r - b.r; }).map(function (item) { return { id: item.id, name: item.name, rarity: RARITY[item.r].name, color: RARITY[item.r].color }; }),
         owns: function (id) { return !!state.owned[id]; },
         balance: balance,
         open: openVault,

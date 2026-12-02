@@ -1,0 +1,439 @@
+/* =========================================================================
+   Case skins, part two: new palettes plus a moving backdrop for every case skin.
+   The backdrop lives in body::after (globals.css uses it for the ambient drift),
+   oversized and moved with transforms so it stays on the compositor.
+   Swatches get a small version of the same pattern that drifts.
+   ========================================================================= */
+
+/* ---- New palettes ---- */
+
+/* Common: Ticker tape */
+body[data-skin="ticker"], .px-swatch[data-skin="ticker"] {
+    --paper: #eef1f6; --paper-2: #fbfcfe; --ink: #121a2b; --ink-soft: #4d5873; --line: #d3dae8;
+    --accent: #2357d9; --on-accent: #ffffff; --good: #1f7a4a; --good-bg: #d8efe1; --on-good: #ffffff;
+    --bad: #b3342c; --bad-bg: #f6dcd9; --on-bad: #ffffff; --yes: #1f7a4a; --yes-ink: #ffffff;
+    --no: #b3342c; --no-ink: #ffffff; --tile: #dfe5f0; --hx-card: #fbfcfe; --hx-glow: rgba(35, 87, 217, 0.2);
+    --shadow: 0 18px 40px rgba(20, 40, 90, 0.12); color-scheme: light;
+}
+/* Common: Lavender proof */
+body[data-skin="lilac"], .px-swatch[data-skin="lilac"] {
+    --paper: #f1ecf8; --paper-2: #fbf9fe; --ink: #241a35; --ink-soft: #5f5375; --line: #dcd2ec;
+    --accent: #7146c9; --on-accent: #ffffff; --good: #24784d; --good-bg: #d9efe2; --on-good: #ffffff;
+    --bad: #b0344f; --bad-bg: #f6dbe2; --on-bad: #ffffff; --yes: #24784d; --yes-ink: #ffffff;
+    --no: #b0344f; --no-ink: #ffffff; --tile: #e4dbf1; --hx-card: #fbf9fe; --hx-glow: rgba(113, 70, 201, 0.2);
+    --shadow: 0 18px 40px rgba(60, 30, 110, 0.12); color-scheme: light;
+}
+/* Common: Morning citrus */
+body[data-skin="citrus"], .px-swatch[data-skin="citrus"] {
+    --paper: #fdf6dc; --paper-2: #fffcef; --ink: #2a2208; --ink-soft: #6b5f36; --line: #eedfa6;
+    --accent: #b25500; --on-accent: #ffffff; --good: #3f7a1f; --good-bg: #e3f0cf; --on-good: #ffffff;
+    --bad: #b3342c; --bad-bg: #f7dccf; --on-bad: #ffffff; --yes: #3f7a1f; --yes-ink: #ffffff;
+    --no: #b3342c; --no-ink: #ffffff; --tile: #f5e8b8; --hx-card: #fffcef; --hx-glow: rgba(240, 170, 20, 0.24);
+    --shadow: 0 18px 40px rgba(110, 80, 10, 0.14); color-scheme: light;
+}
+/* Common: Fog bulletin */
+body[data-skin="fog"], .px-swatch[data-skin="fog"] {
+    --paper: #e6e9eb; --paper-2: #f7f8f8; --ink: #1c2226; --ink-soft: #56616a; --line: #cfd5d9;
+    --accent: #2f6688; --on-accent: #ffffff; --good: #2a7650; --good-bg: #d8ece1; --on-good: #ffffff;
+    --bad: #a83a3a; --bad-bg: #f2dcdc; --on-bad: #ffffff; --yes: #2a7650; --yes-ink: #ffffff;
+    --no: #a83a3a; --no-ink: #ffffff; --tile: #d8dde0; --hx-card: #f7f8f8; --hx-glow: rgba(47, 102, 136, 0.18);
+    --shadow: 0 18px 40px rgba(30, 40, 50, 0.12); color-scheme: light;
+}
+/* Rare: Terminal */
+body[data-skin="terminal"], .px-swatch[data-skin="terminal"] {
+    --paper: #050d07; --paper-2: #0a170d; --ink: #c8ffd4; --ink-soft: #6fae7d; --line: #16361f;
+    --accent: #39ff6a; --on-accent: #021006; --good: #7dffa0; --good-bg: #0c2a14; --on-good: #c8ffd4;
+    --bad: #ff9a9a; --bad-bg: #2e1010; --on-bad: #ffe6e6; --yes: #1fbf4f; --yes-ink: #021006;
+    --no: #d04545; --no-ink: #ffffff; --tile: #0f2414; --hx-card: #0a170d; --hx-glow: rgba(57, 255, 106, 0.22);
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.6); color-scheme: dark;
+}
+/* Rare: Blueprint */
+body[data-skin="blueprint"], .px-swatch[data-skin="blueprint"] {
+    --paper: #0d2a52; --paper-2: #123463; --ink: #eaf3ff; --ink-soft: #a6c0e3; --line: #2a5189;
+    --accent: #7fd3ff; --on-accent: #06203a; --good: #8ff0c0; --good-bg: #12403f; --on-good: #eaf3ff;
+    --bad: #ffb0a8; --bad-bg: #4a2234; --on-bad: #fff1ef; --yes: #2fae7a; --yes-ink: #ffffff;
+    --no: #d4524a; --no-ink: #ffffff; --tile: #183e72; --hx-card: #123463; --hx-glow: rgba(127, 211, 255, 0.24);
+    --shadow: 0 18px 44px rgba(0, 10, 30, 0.5); color-scheme: dark;
+}
+/* Rare: Night shift */
+body[data-skin="ember"], .px-swatch[data-skin="ember"] {
+    --paper: #1a0d0a; --paper-2: #261411; --ink: #ffeee6; --ink-soft: #c9a196; --line: #42231c;
+    --accent: #ff7a2f; --on-accent: #210a02; --good: #9fe3a0; --good-bg: #18301c; --on-good: #ffeee6;
+    --bad: #ffb0a0; --bad-bg: #3e1812; --on-bad: #fff0ec; --yes: #3a9a55; --yes-ink: #ffffff;
+    --no: #c8452f; --no-ink: #ffffff; --tile: #301a15; --hx-card: #261411; --hx-glow: rgba(255, 122, 47, 0.26);
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.55); color-scheme: dark;
+}
+/* Epic: Deep space */
+body[data-skin="cosmos"], .px-swatch[data-skin="cosmos"] {
+    --paper: #070818; --paper-2: #0e1029; --ink: #eef0ff; --ink-soft: #a3a8d4; --line: #23264d;
+    --accent: #8fa2ff; --on-accent: #080a24; --good: #8ff0c8; --good-bg: #10323a; --on-good: #eef0ff;
+    --bad: #ffadc8; --bad-bg: #3a1630; --on-bad: #fff0f5; --yes: #3aa57a; --yes-ink: #ffffff;
+    --no: #d24c72; --no-ink: #ffffff; --tile: #161a3d; --hx-card: #0e1029; --hx-glow: rgba(143, 162, 255, 0.28);
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.6); color-scheme: dark;
+}
+/* Epic: Lava lamp */
+body[data-skin="lava"], .px-swatch[data-skin="lava"] {
+    --paper: #1a0a1c; --paper-2: #261029; --ink: #fff0f6; --ink-soft: #d1a5c0; --line: #47203f;
+    --accent: #ff5f7e; --on-accent: #23040c; --good: #9fe8b8; --good-bg: #173322; --on-good: #fff0f6;
+    --bad: #ffb3a0; --bad-bg: #44201a; --on-bad: #fff2ee; --yes: #39a865; --yes-ink: #ffffff;
+    --no: #d9463f; --no-ink: #ffffff; --tile: #331536; --hx-card: #261029; --hx-glow: rgba(255, 95, 126, 0.3);
+    --shadow: 0 18px 50px rgba(255, 60, 100, 0.16); color-scheme: dark;
+}
+/* Legendary: Prism */
+body[data-skin="prism"], .px-swatch[data-skin="prism"] {
+    --paper: #0b0b12; --paper-2: #14141f; --ink: #ffffff; --ink-soft: #b8b8cc; --line: #2c2c40;
+    --accent: #ff6ad5; --on-accent: #1a0014; --good: #8ff5cf; --good-bg: #10302a; --on-good: #ffffff;
+    --bad: #ffadc0; --bad-bg: #3a1a2c; --on-bad: #fff2f5; --yes: #2fbf8a; --yes-ink: #03190f;
+    --no: #d9546e; --no-ink: #ffffff; --tile: #1c1c2b; --hx-card: #14141f; --hx-glow: rgba(255, 106, 213, 0.3);
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.6); color-scheme: dark;
+}
+/* Legendary: Gold leaf */
+body[data-skin="goldleaf"], .px-swatch[data-skin="goldleaf"] {
+    --paper: #0d0b07; --paper-2: #17130b; --ink: #fff8e6; --ink-soft: #cdbb8f; --line: #3a3019;
+    --accent: #f2c14e; --on-accent: #1d1503; --good: #a9e6a0; --good-bg: #1a3019; --on-good: #fff8e6;
+    --bad: #ffb4a0; --bad-bg: #3e1d14; --on-bad: #fff2ec; --yes: #3c9a52; --yes-ink: #ffffff;
+    --no: #c9483a; --no-ink: #ffffff; --tile: #221c10; --hx-card: #17130b; --hx-glow: rgba(242, 193, 78, 0.3);
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.6); color-scheme: dark;
+}
+
+/* Body backgrounds for the new dark skins. */
+body[data-skin="terminal"] {
+    background:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px) fixed,
+        radial-gradient(900px 500px at 50% -160px, rgba(57, 255, 106, 0.14), transparent 70%),
+        #050d07;
+}
+body[data-skin="blueprint"] {
+    background: radial-gradient(1000px 600px at 50% 0, #17407a, transparent 70%), #0d2a52;
+}
+body[data-skin="ember"] {
+    background:
+        radial-gradient(1100px 520px at 50% 110%, rgba(255, 100, 30, 0.28), transparent 70%) fixed,
+        #1a0d0a;
+}
+body[data-skin="cosmos"] {
+    background:
+        radial-gradient(1px 1px at 20px 30px, #ffffff 99%, transparent),
+        radial-gradient(1px 1px at 90px 110px, rgba(255, 255, 255, 0.7) 99%, transparent),
+        radial-gradient(1px 1px at 150px 60px, rgba(200, 210, 255, 0.8) 99%, transparent),
+        radial-gradient(1.5px 1.5px at 60px 150px, #ffffff 99%, transparent),
+        radial-gradient(60% 45% at 80% 10%, rgba(120, 80, 255, 0.22), transparent 70%),
+        radial-gradient(50% 40% at 10% 80%, rgba(40, 140, 255, 0.16), transparent 70%),
+        #070818;
+    background-size: 180px 180px, 180px 180px, 180px 180px, 180px 180px, 100% 100%, 100% 100%, auto;
+    background-attachment: fixed;
+}
+body[data-skin="lava"] {
+    background: linear-gradient(160deg, #1a0a1c, #2a0d22, #1a0a1c) fixed;
+}
+body[data-skin="prism"] {
+    background: radial-gradient(1000px 600px at 50% -100px, rgba(255, 106, 213, 0.12), transparent 70%), #0b0b12;
+}
+body[data-skin="goldleaf"] {
+    background:
+        linear-gradient(115deg, transparent 0%, transparent 42%, rgba(255, 214, 120, 0.1) 50%, transparent 58%, transparent 100%) fixed,
+        radial-gradient(900px 500px at 50% -120px, rgba(242, 193, 78, 0.16), transparent 70%),
+        #0d0b07;
+    background-size: 300% 300%, auto, auto;
+    animation: vsk-shimmer 9s ease-in-out infinite;
+}
+
+/* Grain blends like the dark theme on dark skins, whatever the browser scheme. */
+body[data-skin="terminal"]::before, body[data-skin="blueprint"]::before, body[data-skin="ember"]::before,
+body[data-skin="cosmos"]::before, body[data-skin="lava"]::before, body[data-skin="prism"]::before,
+body[data-skin="goldleaf"]::before {
+    opacity: 0.14;
+    mix-blend-mode: overlay;
+}
+
+/* ---- Moving backdrops: one per case skin ---- */
+html body[data-skin]:is(
+    [data-skin="mint"], [data-skin="sand"], [data-skin="slate"], [data-skin="rose"], [data-skin="ocean"],
+    [data-skin="sunset"], [data-skin="forest"], [data-skin="synth"], [data-skin="inkwell"], [data-skin="aurora"],
+    [data-skin="holo"], [data-skin="ticker"], [data-skin="lilac"], [data-skin="citrus"], [data-skin="fog"],
+    [data-skin="terminal"], [data-skin="blueprint"], [data-skin="ember"], [data-skin="cosmos"], [data-skin="lava"],
+    [data-skin="prism"], [data-skin="goldleaf"]
+)::after {
+    inset: -260px;
+    opacity: 1;
+    will-change: transform;
+}
+
+/* Mint press: bubbles rising */
+html body[data-skin="mint"]::after {
+    --vsk-p: 240px;
+    background:
+        radial-gradient(circle at 20% 30%, rgba(15, 138, 102, 0.12) 0 10px, transparent 11px),
+        radial-gradient(circle at 70% 75%, rgba(15, 138, 102, 0.09) 0 6px, transparent 7px),
+        radial-gradient(circle at 45% 55%, rgba(255, 255, 255, 0.7) 0 4px, transparent 5px),
+        radial-gradient(circle at 88% 20%, rgba(15, 138, 102, 0.07) 0 14px, transparent 15px);
+    background-size: 240px 240px;
+    animation: vsk-up 26s linear infinite;
+}
+/* Sunday supplement: slow sunlight sweep */
+html body[data-skin="sand"]::after {
+    background:
+        linear-gradient(105deg, transparent 35%, rgba(255, 200, 120, 0.55) 47%, rgba(255, 240, 210, 0.8) 50%, transparent 62%),
+        radial-gradient(40% 30% at 80% 10%, rgba(255, 190, 120, 0.25), transparent 70%);
+    animation: vsk-sweep 16s ease-in-out infinite alternate;
+}
+/* Slate wire: rain */
+html body[data-skin="slate"]::after {
+    --vsk-p: 120px;
+    background: repeating-linear-gradient(100deg, transparent 0 26px, rgba(150, 200, 230, 0.16) 26px 27px);
+    -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 34px, transparent 34px 120px);
+    mask-image: repeating-linear-gradient(180deg, #000 0 34px, transparent 34px 120px);
+    animation: vsk-down 0.9s linear infinite;
+}
+/* Rose gazette: petals drifting down */
+html body[data-skin="rose"]::after {
+    --vsk-p: 260px;
+    background:
+        radial-gradient(7px 4px at 20% 25%, rgba(214, 70, 120, 0.36) 98%, transparent),
+        radial-gradient(5px 8px at 65% 60%, rgba(214, 70, 120, 0.28) 98%, transparent),
+        radial-gradient(6px 4px at 85% 15%, rgba(255, 160, 190, 0.35) 98%, transparent),
+        radial-gradient(4px 6px at 40% 85%, rgba(214, 70, 120, 0.18) 98%, transparent);
+    background-size: 260px 260px;
+    animation: vsk-diag 22s linear infinite;
+}
+/* Deep sea cable: caustic light */
+html body[data-skin="ocean"]::after {
+    --vsk-p: 300px;
+    background:
+        radial-gradient(40px 18px at 30% 40%, rgba(120, 220, 255, 0.1) 90%, transparent),
+        radial-gradient(60px 24px at 75% 70%, rgba(120, 220, 255, 0.08) 90%, transparent),
+        radial-gradient(30px 14px at 60% 20%, rgba(180, 240, 255, 0.1) 90%, transparent),
+        radial-gradient(3px 3px at 15% 80%, rgba(200, 245, 255, 0.5) 90%, transparent),
+        radial-gradient(2px 2px at 85% 30%, rgba(200, 245, 255, 0.5) 90%, transparent);
+    background-size: 300px 300px;
+    animation: vsk-up 30s linear infinite, vsk-sway 7s ease-in-out infinite alternate;
+}
+/* Late edition: clouds drifting past */
+html body[data-skin="sunset"]::after {
+    --vsk-p: 640px;
+    background:
+        radial-gradient(160px 40px at 20% 30%, rgba(255, 255, 255, 0.75), transparent 70%),
+        radial-gradient(220px 50px at 70% 18%, rgba(255, 235, 225, 0.7), transparent 70%),
+        radial-gradient(120px 30px at 50% 60%, rgba(255, 255, 255, 0.3), transparent 70%);
+    background-size: 640px 640px;
+    animation: vsk-left 60s linear infinite;
+}
+/* Field report: fireflies */
+html body[data-skin="forest"]::after {
+    --vsk-p: 280px;
+    background:
+        radial-gradient(3px 3px at 20% 30%, rgba(220, 255, 120, 0.9) 50%, rgba(220, 255, 120, 0.15) 80%, transparent),
+        radial-gradient(2px 2px at 70% 60%, rgba(220, 255, 120, 0.8) 50%, rgba(220, 255, 120, 0.12) 80%, transparent),
+        radial-gradient(3px 3px at 45% 85%, rgba(255, 240, 140, 0.8) 50%, rgba(255, 240, 140, 0.12) 80%, transparent),
+        radial-gradient(2px 2px at 88% 15%, rgba(220, 255, 120, 0.7) 50%, transparent);
+    background-size: 280px 280px;
+    animation: vsk-up 40s linear infinite, vsk-twinkle 3.2s ease-in-out infinite;
+}
+/* Synthwave: the grid floor rolls toward you */
+html body[data-skin="synth"]::after {
+    --vsk-p: 44px;
+    background:
+        repeating-linear-gradient(0deg, rgba(255, 62, 165, 0.3) 0 1px, transparent 1px 44px),
+        repeating-linear-gradient(90deg, rgba(56, 216, 255, 0.12) 0 1px, transparent 1px 64px);
+    -webkit-mask-image: linear-gradient(180deg, transparent 22%, #000 70%);
+    mask-image: linear-gradient(180deg, transparent 22%, #000 70%);
+    animation: vsk-down 1.6s linear infinite;
+}
+/* Pure ink: an ink bloom that breathes */
+html body[data-skin="inkwell"]::after {
+    background:
+        repeating-radial-gradient(circle at 50% 40%, rgba(255, 225, 77, 0.05) 0 2px, transparent 2px 46px),
+        radial-gradient(40% 35% at 50% 40%, rgba(255, 225, 77, 0.08), transparent 70%);
+    animation: vsk-breathe 8s ease-in-out infinite;
+}
+/* Aurora: curtains that sway */
+html body[data-skin="aurora"]::after {
+    background:
+        linear-gradient(90deg, transparent 10%, rgba(92, 242, 196, 0.16) 22%, transparent 32%, rgba(140, 110, 255, 0.14) 48%, transparent 60%, rgba(92, 242, 196, 0.12) 76%, transparent 88%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 60%);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 60%);
+    filter: blur(18px);
+    animation: vsk-curtain 14s ease-in-out infinite alternate;
+}
+/* Holo foil: a rainbow glint crossing the page */
+html body[data-skin="holo"]::after {
+    background: linear-gradient(115deg, transparent 38%, rgba(255, 120, 200, 0.18) 45%, rgba(120, 200, 255, 0.2) 50%, rgba(140, 255, 190, 0.18) 55%, transparent 62%);
+    animation: vsk-sweep 7s ease-in-out infinite alternate;
+}
+/* Ticker tape: stripes run past */
+html body[data-skin="ticker"]::after {
+    --vsk-p: 39.598px;
+    background:
+        repeating-linear-gradient(-45deg, rgba(35, 87, 217, 0.1) 0 14px, transparent 14px 28px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0 22%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.35) 70%, #000 90%);
+    mask-image: linear-gradient(180deg, #000 0 22%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.35) 70%, #000 90%);
+    animation: vsk-left 2.4s linear infinite;
+}
+/* Lavender proof: soft bokeh floating up */
+html body[data-skin="lilac"]::after {
+    --vsk-p: 320px;
+    background:
+        radial-gradient(circle at 25% 30%, rgba(160, 110, 230, 0.16) 0 22px, transparent 30px),
+        radial-gradient(circle at 75% 70%, rgba(230, 130, 200, 0.14) 0 16px, transparent 24px),
+        radial-gradient(circle at 55% 15%, rgba(255, 255, 255, 0.6) 0 8px, transparent 12px),
+        radial-gradient(circle at 10% 80%, rgba(160, 110, 230, 0.1) 0 30px, transparent 40px);
+    background-size: 320px 320px;
+    animation: vsk-up 34s linear infinite, vsk-sway 9s ease-in-out infinite alternate;
+}
+/* Morning citrus: sun rays turning */
+html body[data-skin="citrus"]::after {
+    background: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255, 180, 20, 0.24) 0 5deg, transparent 5deg 15deg);
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 0%, #000, transparent 75%);
+    mask-image: radial-gradient(70% 60% at 50% 0%, #000, transparent 75%);
+    transform-origin: 50% 0%;
+    animation: vsk-rock 18s ease-in-out infinite alternate;
+}
+/* Fog bulletin: fog banks rolling */
+html body[data-skin="fog"]::after {
+    --vsk-p: 900px;
+    background:
+        radial-gradient(320px 120px at 20% 30%, rgba(255, 255, 255, 0.95), transparent 70%),
+        radial-gradient(380px 130px at 60% 40%, rgba(120, 140, 155, 0.2), transparent 70%),
+        radial-gradient(420px 140px at 70% 65%, rgba(255, 255, 255, 0.55), transparent 70%),
+        radial-gradient(260px 90px at 45% 90%, rgba(255, 255, 255, 0.5), transparent 70%);
+    background-size: 900px 700px;
+    animation: vsk-left 70s linear infinite;
+}
+/* Terminal: code rain */
+html body[data-skin="terminal"]::after {
+    --vsk-p: 96px;
+    background: repeating-linear-gradient(90deg, rgba(57, 255, 106, 0.17) 0 2px, transparent 2px 22px);
+    -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 10px, transparent 10px 20px, #000 20px 26px, transparent 26px 96px);
+    mask-image: repeating-linear-gradient(180deg, #000 0 10px, transparent 10px 20px, #000 20px 26px, transparent 26px 96px);
+    animation: vsk-down 1.8s steps(12) infinite, vsk-flicker 5s steps(1) infinite;
+}
+/* Blueprint: the drafting grid pans */
+html body[data-skin="blueprint"]::after {
+    --vsk-p: 120px;
+    background:
+        linear-gradient(rgba(127, 211, 255, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(127, 211, 255, 0.16) 1px, transparent 1px),
+        linear-gradient(rgba(127, 211, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(127, 211, 255, 0.07) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    animation: vsk-diag 14s linear infinite;
+}
+/* Night shift: embers rising */
+html body[data-skin="ember"]::after {
+    --vsk-p: 220px;
+    background:
+        radial-gradient(2px 2px at 20% 30%, rgba(255, 180, 80, 0.95) 50%, rgba(255, 120, 40, 0.2) 80%, transparent),
+        radial-gradient(3px 3px at 70% 60%, rgba(255, 140, 50, 0.85) 50%, rgba(255, 90, 30, 0.2) 80%, transparent),
+        radial-gradient(2px 2px at 45% 90%, rgba(255, 210, 120, 0.8) 50%, transparent),
+        radial-gradient(1.5px 1.5px at 85% 12%, rgba(255, 200, 100, 0.8) 50%, transparent);
+    background-size: 220px 220px;
+    -webkit-mask-image: linear-gradient(0deg, #000 20%, transparent 85%);
+    mask-image: linear-gradient(0deg, #000 20%, transparent 85%);
+    animation: vsk-up 9s linear infinite, vsk-twinkle 1.6s ease-in-out infinite, vsk-sway 4s ease-in-out infinite alternate;
+}
+/* Deep space: near stars drift past the far ones */
+html body[data-skin="cosmos"]::after {
+    --vsk-p: 260px;
+    background:
+        radial-gradient(1.5px 1.5px at 25% 35%, #ffffff 60%, transparent),
+        radial-gradient(2px 2px at 70% 20%, rgba(200, 215, 255, 0.95) 60%, transparent),
+        radial-gradient(1px 1px at 50% 80%, #ffffff 60%, transparent),
+        radial-gradient(2.5px 2.5px at 85% 65%, rgba(255, 230, 200, 0.9) 50%, rgba(255, 230, 200, 0.15) 80%, transparent),
+        radial-gradient(1px 1px at 10% 60%, rgba(255, 255, 255, 0.8) 60%, transparent);
+    background-size: 260px 260px;
+    animation: vsk-diag 50s linear infinite, vsk-twinkle 5s ease-in-out infinite;
+}
+/* Lava lamp: blobs that rise and melt */
+html body[data-skin="lava"]::after {
+    background:
+        radial-gradient(18% 22% at 25% 70%, rgba(255, 95, 126, 0.55), transparent 70%),
+        radial-gradient(14% 18% at 70% 35%, rgba(255, 150, 60, 0.5), transparent 70%),
+        radial-gradient(20% 16% at 55% 85%, rgba(255, 60, 140, 0.45), transparent 70%),
+        radial-gradient(12% 14% at 35% 25%, rgba(255, 180, 80, 0.4), transparent 70%);
+    filter: blur(30px) saturate(1.2);
+    animation: vsk-lava 16s ease-in-out infinite alternate;
+}
+/* Prism: a turning rainbow */
+html body[data-skin="prism"]::after {
+    background: conic-gradient(from 0deg at 50% 50%, rgba(255, 80, 120, 0.32), rgba(255, 200, 60, 0.3), rgba(80, 255, 160, 0.3), rgba(60, 170, 255, 0.32), rgba(190, 90, 255, 0.32), rgba(255, 80, 120, 0.32));
+    -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 30%, transparent 100%);
+    filter: blur(28px);
+    animation: vsk-spin 30s linear infinite;
+}
+/* Gold leaf: flecks falling, glinting */
+html body[data-skin="goldleaf"]::after {
+    --vsk-p: 240px;
+    background:
+        radial-gradient(3px 2px at 20% 30%, rgba(255, 214, 120, 0.9) 60%, transparent),
+        radial-gradient(2px 3px at 65% 55%, rgba(242, 193, 78, 0.85) 60%, transparent),
+        radial-gradient(2px 2px at 40% 85%, rgba(255, 240, 190, 0.9) 60%, transparent),
+        radial-gradient(4px 2px at 85% 15%, rgba(242, 193, 78, 0.7) 60%, transparent);
+    background-size: 240px 240px;
+    animation: vsk-down 24s linear infinite, vsk-twinkle 2.4s ease-in-out infinite, vsk-sway 6s ease-in-out infinite alternate;
+}
+
+/* ---- Swatches: a small drifting hint of each backdrop ---- */
+.px-swatch[data-skin="mint"] { --sw: radial-gradient(circle at 30% 40%, rgba(15, 138, 102, 0.25) 0 4px, transparent 5px); --sw-s: 22px; }
+.px-swatch[data-skin="sand"] { --sw: linear-gradient(105deg, transparent 35%, rgba(255, 214, 150, 0.6) 50%, transparent 65%); --sw-s: 80px; }
+.px-swatch[data-skin="slate"] { --sw: repeating-linear-gradient(100deg, transparent 0 8px, rgba(150, 200, 230, 0.3) 8px 9px); --sw-s: 30px; }
+.px-swatch[data-skin="rose"] { --sw: radial-gradient(4px 2px at 30% 40%, rgba(214, 70, 120, 0.4) 98%, transparent); --sw-s: 20px; }
+.px-swatch[data-skin="ocean"] { --sw: radial-gradient(10px 4px at 40% 50%, rgba(120, 220, 255, 0.25) 90%, transparent); --sw-s: 26px; }
+.px-swatch[data-skin="sunset"] { --sw: radial-gradient(18px 6px at 40% 30%, rgba(255, 255, 255, 0.6), transparent 70%), linear-gradient(180deg, #fde6d0, #f9dbe2); --sw-s: 60px; }
+.px-swatch[data-skin="forest"] { --sw: radial-gradient(1.5px 1.5px at 30% 40%, rgba(220, 255, 120, 0.95) 60%, transparent); --sw-s: 18px; }
+.px-swatch[data-skin="synth"] { --sw: repeating-linear-gradient(0deg, rgba(255, 62, 165, 0.35) 0 1px, transparent 1px 10px); --sw-s: 10px; }
+.px-swatch[data-skin="inkwell"] { --sw: repeating-radial-gradient(circle at 50% 50%, rgba(255, 225, 77, 0.14) 0 1px, transparent 1px 10px); --sw-s: 40px; }
+.px-swatch[data-skin="aurora"] { --sw: linear-gradient(90deg, rgba(92, 242, 196, 0.35), rgba(140, 110, 255, 0.35), rgba(92, 242, 196, 0.35)), linear-gradient(135deg, #0b2a3a, #1b1745); --sw-s: 120px; }
+.px-swatch[data-skin="holo"] { --sw: linear-gradient(115deg, #f3e9ff, #e3f4ff, #e9fff4, #fff8e1, #ffe9f3, #f3e9ff); --sw-s: 160px; }
+.px-swatch[data-skin="ticker"] { --sw: repeating-linear-gradient(-45deg, rgba(35, 87, 217, 0.12) 0 5px, transparent 5px 10px); --sw-s: 14.142px; }
+.px-swatch[data-skin="lilac"] { --sw: radial-gradient(circle at 30% 40%, rgba(160, 110, 230, 0.3) 0 5px, transparent 8px); --sw-s: 28px; }
+.px-swatch[data-skin="citrus"] { --sw: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255, 190, 40, 0.3) 0 6deg, transparent 6deg 18deg); --sw-s: 100px; }
+.px-swatch[data-skin="fog"] { --sw: radial-gradient(30px 10px at 40% 50%, rgba(255, 255, 255, 0.9), transparent 70%); --sw-s: 70px; }
+.px-swatch[data-skin="terminal"] { --sw: repeating-linear-gradient(90deg, rgba(57, 255, 106, 0.25) 0 1px, transparent 1px 7px), repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 3px); --sw-s: 12px; }
+.px-swatch[data-skin="blueprint"] { --sw: linear-gradient(rgba(127, 211, 255, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(127, 211, 255, 0.22) 1px, transparent 1px); --sw-s: 12px; }
+.px-swatch[data-skin="ember"] { --sw: radial-gradient(1.5px 1.5px at 30% 40%, rgba(255, 170, 70, 0.95) 60%, transparent), linear-gradient(0deg, rgba(255, 100, 30, 0.3), transparent 70%); --sw-s: 16px; }
+.px-swatch[data-skin="cosmos"] { --sw: radial-gradient(1px 1px at 30% 40%, #ffffff 60%, transparent), radial-gradient(60% 50% at 80% 20%, rgba(120, 80, 255, 0.35), transparent 70%); --sw-s: 14px; }
+.px-swatch[data-skin="lava"] { --sw: radial-gradient(30% 40% at 30% 70%, rgba(255, 95, 126, 0.6), transparent 70%), radial-gradient(25% 30% at 70% 30%, rgba(255, 150, 60, 0.55), transparent 70%); --sw-s: 90px; }
+.px-swatch[data-skin="prism"] { --sw: linear-gradient(90deg, rgba(255, 80, 120, 0.35), rgba(255, 200, 60, 0.35), rgba(80, 255, 160, 0.35), rgba(60, 170, 255, 0.35), rgba(190, 90, 255, 0.35), rgba(255, 80, 120, 0.35)); --sw-s: 120px; }
+.px-swatch[data-skin="goldleaf"] { --sw: radial-gradient(2px 1.5px at 30% 40%, rgba(255, 214, 120, 0.95) 60%, transparent), linear-gradient(115deg, transparent 40%, rgba(255, 214, 120, 0.25) 50%, transparent 60%); --sw-s: 18px; }
+
+.px-swatch[data-skin]:is(
+    [data-skin="mint"], [data-skin="sand"], [data-skin="slate"], [data-skin="rose"], [data-skin="ocean"],
+    [data-skin="sunset"], [data-skin="forest"], [data-skin="synth"], [data-skin="inkwell"], [data-skin="aurora"],
+    [data-skin="holo"], [data-skin="ticker"], [data-skin="lilac"], [data-skin="citrus"], [data-skin="fog"],
+    [data-skin="terminal"], [data-skin="blueprint"], [data-skin="ember"], [data-skin="cosmos"], [data-skin="lava"],
+    [data-skin="prism"], [data-skin="goldleaf"]
+) {
+    background-color: var(--paper);
+    background-image: var(--sw);
+    background-size: var(--sw-s) var(--sw-s);
+    animation: vsk-sw 5s linear infinite;
+}
+.px-swatch[data-skin="aurora"], .px-swatch[data-skin="holo"], .px-swatch[data-skin="prism"],
+.px-swatch[data-skin="sand"], .px-swatch[data-skin="lava"], .px-swatch[data-skin="fog"], .px-swatch[data-skin="citrus"] {
+    background-size: 200% 100%;
+    animation: vsk-sw-pan 6s ease-in-out infinite alternate;
+}
+.vlt-item.is-locked .vlt-swatch { animation: none; }
+
+/* ---- Keyframes ---- */
+@keyframes vsk-up { to { transform: translate3d(0, calc(-1 * var(--vsk-p, 200px)), 0); } }
+@keyframes vsk-down { to { transform: translate3d(0, var(--vsk-p, 200px), 0); } }
+@keyframes vsk-left { to { transform: translate3d(calc(-1 * var(--vsk-p, 200px)), 0, 0); } }
+@keyframes vsk-diag { to { transform: translate3d(var(--vsk-p, 200px), var(--vsk-p, 200px), 0); } }
+@keyframes vsk-sweep { from { transform: translate3d(-45%, 0, 0); } to { transform: translate3d(45%, 0, 0); } }
+@keyframes vsk-sway { from { translate: -14px 0; } to { translate: 14px 0; } }
+@keyframes vsk-twinkle { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes vsk-breathe { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes vsk-curtain { from { transform: translate3d(-8%, 0, 0) skewX(-6deg); } to { transform: translate3d(8%, 0, 0) skewX(6deg); } }
+@keyframes vsk-rock { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes vsk-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: 0.6; } 49% { opacity: 1; } 83% { opacity: 0.8; } 84% { opacity: 1; } }
+@keyframes vsk-lava { 0% { transform: translate3d(-4%, 6%, 0) scale(1) rotate(0deg); } 50% { transform: translate3d(3%, -4%, 0) scale(1.12) rotate(10deg); } 100% { transform: translate3d(5%, -10%, 0) scale(0.95) rotate(-6deg); } }
+@keyframes vsk-spin { to { transform: rotate(360deg); } }
+@keyframes vsk-shimmer { 0%, 100% { background-position: 100% 0, 0 0, 0 0; } 50% { background-position: 0% 0, 0 0, 0 0; } }
+@keyframes vsk-sw { to { background-position: var(--sw-s) calc(-1 * var(--sw-s)); } }
+@keyframes vsk-sw-pan { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    html body[data-skin]::after, body[data-skin="goldleaf"], .px-swatch[data-skin] { animation: none !important; }
+}
